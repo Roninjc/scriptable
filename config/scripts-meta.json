@@ -12,10 +12,10 @@
     "hash": "552c67a6"
   },
   "Pull": {
-    "version": "1.1.5",
+    "version": "1.1.6",
     "type": "script",
-    "lastUpdated": "2026-07-17T12:28:27.584Z",
-    "hash": "1dfd987c"
+    "lastUpdated": "2026-12-27T18:12:06.208Z",
+    "hash": "-2f9eef"
   },
   "Countries a year": {
     "version": "1.2.6",
@@ -30,10 +30,10 @@
     "hash": "26a60246"
   },
   "Push": {
-    "version": "1.1.7",
+    "version": "1.1.8",
     "type": "script",
-    "lastUpdated": "2026-07-17T12:28:27.588Z",
-    "hash": "1ecf3a7a"
+    "lastUpdated": "2026-12-27T18:12:06.208Z",
+    "hash": "31341c"
   },
   "SetWidgetBackground": {
     "version": "1.0.6",
@@ -42,9 +42,9 @@
     "hash": "-6dbe4deb"
   },
   "Git": {
-    "hash": "-a96c582",
-    "lastUpdated": "2025-11-01T17:51:18.849Z",
-    "version": "0.2.2",
+    "hash": "58e2d631",
+    "lastUpdated": "2026-12-27T18:12:29.275Z",
+    "version": "0.2.4",
     "type": "helper"
   },
   "Shared frame": {
@@ -158,5 +158,11 @@
     "type": "script",
     "hash": "42d7879c",
     "lastUpdated": "2026-11-10T14:58:46.813Z"
+  },
+  "Sync": {
+    "version": "1.0.0",
+    "type": "script",
+    "hash": "-5a917305",
+    "lastUpdated": "2026-12-27T18:12:06.208Z"
   }
 }

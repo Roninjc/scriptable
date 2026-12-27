@@ -1,6 +1,6 @@
 # scriptable
 
-Personal collection of scripts, widgets and helpers for [Scriptable](https://scriptable.app) on iOS, kept in sync with this GitHub repository through a small home-grown `push` / `pull` workflow.
+Personal collection of scripts, widgets and helpers for [Scriptable](https://scriptable.app) on iOS, kept in sync with this GitHub repository through Scriptable Sync.
 
 Scriptable runs every script from a single flat iCloud folder. This repo organises the same files into folders (`widgets/`, `scripts/`, `helpers/`, `config/`) for readability and diffing; the sync tooling maps each file's base name to its type folder automatically.
 
@@ -52,6 +52,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 | Script | What it does |
 | --- | --- |
 | **DownloadFlags** | Caches the round flag icons (from `assets/flags/` in this repo) for every country in your location stores, so *Countries a year* can draw them offline. Run with the text `all` from Shortcuts to cache every flag. Needs the GitHub token in the Keychain. |
+| **Sync** | Review local and remote changes together. |
 | **Pull** | Syncs the device *from* GitHub. See [Sync workflow](#sync-workflow). |
 | **Push** | Syncs the device *to* GitHub. See [Sync workflow](#sync-workflow). |
 | **McParking** | MC parking finder for Oslo, triggered from iOS Shortcuts with `{ lat, lng }` to find the nearest spots, or `{ action: "update" }` to refresh its cache from the Oslo geodata API. |
@@ -69,41 +70,18 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 
 ## Sync workflow
 
-The device and this repo are kept in sync by two Scriptable scripts and a single manifest, `config/scripts-meta.json`, which records for every script:
+Run **Sync** to review changes, select individual actions or accept only installs, clean downloads and metadata reconciliation. Confirm the final list to apply it. **Push** and **Pull** use the same engine with direction filters. Cancel aborts the review. Skip leaves the file and its baseline alone.
 
-```json
-"Servers healthz": {
-  "version": "1.1.2",
-  "type": "widget",
-  "lastUpdated": "2026-07-04T17:11:08.947Z",
-  "hash": "5ec75303"
-}
-```
+GitHub's branch tree determines names and folders. Sync reads the actual blobs at one commit and compares both copies with the last local manifest hash. Equal files can refresh metadata. A changed phone copy can be published when GitHub matches the baseline. Divergent copies without a trustworthy common version require individual review. Download keeps GitHub's version and backs up the phone copy. To combine edits, recover the backup, edit the downloaded script and run Sync again.
 
-- **`version`** — semantic version, bumped on each meaningful change.
-- **`hash`** — content hash (`helpers/Git.js` → `computeHash`), used to detect whether a file's contents actually changed.
-- **`lastUpdated`** — ISO timestamp of the last change.
-- **`type`** — `widget` | `script` | `helper`, which also determines the GitHub folder.
+- Add new local basenames without `.js` to `PUBLISH_FILES` in device config to offer them for upload. Choose the folder on publication. Use `PRIVATE_FILES` for additional exclusions. ServersList, untyped entries and common secret filenames are excluded. Review contents yourself, as name filters cannot detect embedded credentials.
+- Delete or rename on GitHub. A missing local file offers reinstall only. A remote rename appears as an install plus an optional archive of the old name. Review both separately. Archive removes the iCloud copy after verifying a local backup. Restore by copying the relevant `.bak` from local Scriptable Documents under `SyncBackups/<timestamp>/` and removing the suffix. Backups are retained until manually removed.
+- Uploads and the manifest share one GitHub GraphQL commit guarded by `expectedHeadOid`. Use a token with repository contents read/write access. Re-run after concurrent edits or ambiguous network failures. Local writes are verified before saving the baseline. An interrupted batch may leave a committed upload or some downloaded files in place. Check backups before retrying.
+- Use one repository and branch per device folder. Legacy 32-bit hashes can collide. Each scan reads one blob per managed script and consumes API quota. Case collisions and duplicate basenames stop review.
 
-### Push (device → GitHub)
+### Verification
 
-Run `Push` inside Scriptable to upload files. It:
-
-1. Recomputes the hash of every local `.js` and refreshes `scripts-meta.json`.
-2. Lets you multi-select which scripts to upload.
-3. Asks for the `type` (first time only) and a version bump (major / minor / patch).
-4. Uploads the selected files and the updated `scripts-meta.json` to GitHub.
-
-### Pull (GitHub → device)
-
-Run `Pull` inside Scriptable to download changes. For each script it compares local vs remote **version** and **content hash** and classifies it as:
-
-- **New** — not present locally → offered for download.
-- **Update** — remote version is newer and you have no local edits → offered for download.
-- **Conflict** — remote is newer but you have local edits, or versions differ with mismatched content → reported, not auto-applied.
-- **Skipped** — content already identical, or your local copy is newer.
-
-When the content is already identical but the local metadata has drifted (e.g. a file was copied over manually, or pushed to GitHub outside of `Push`), Pull now **reconciles the local `scripts-meta.json` in place** without re-downloading, and lists the affected scripts in its summary (`🔧 Metadata synced: …`). This prevents stale metadata from causing false "local edits" conflicts on later pulls.
+Run `node --test tests/sync.test.js` for simulated Scriptable storage, dialogs and GitHub responses. On iOS use a disposable branch and separate test folder. Install, edit on the phone, publish and check the commit. Edit both copies, cancel review and verify neither changed. Then download and inspect the backup. Rename upstream and verify the old file remains until archive is confirmed. Change the branch during review to check stale publication rejection. Mocks cannot verify iCloud behavior, iOS dialogs or live token permissions.
 
 ### Setup (on device)
 
@@ -121,7 +99,7 @@ When the content is already identical but the local metadata has drifted (e.g. a
      "META_FILE": "config/scripts-meta.json"
    }
    ```
-4. Add `Git.js`, `Push.js` and `Pull.js`, then run `Pull` to fetch everything else.
+4. Install the matching `Git.js`, `Sync.js`, `Push.js` and `Pull.js`, then run `Sync` to fetch everything else.
 
 > **Device-only files.** Some entries in `scripts-meta.json` (e.g. `ServersList`, `Translate`, `Widget template`) live only on the device and aren't tracked as files in this repo. The tooling leaves them untouched.
 
@@ -134,6 +112,7 @@ On every commit, for each staged `.js` under `widgets/`, `scripts/` or `helpers/
 - recomputes the content hash (same algorithm as `helpers/Git.js`),
 - if the hash changed, bumps the version and updates `hash` + `lastUpdated`,
 - creates a fresh entry (`v1.0.0`, `type` inferred from the folder) for new files,
+- removes deleted typed entries and updates folder moves,
 - re-stages `config/scripts-meta.json` so it lands in the same commit.
 
 ### Enabling the hook

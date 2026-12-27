@@ -59,7 +59,7 @@ const bump = (process.env.META_BUMP || "patch").toLowerCase();
 // Staged, still-present files (added/copied/modified/renamed).
 let staged;
 try {
-  staged = git(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"])
+  staged = git(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMD", "-z"])
     .split("\0")
     .filter(Boolean);
 } catch (e) {
@@ -67,15 +67,17 @@ try {
 }
 
 const jsFiles = staged.filter(
-  (f) => f.endsWith(".js") && Object.keys(TYPE_BY_DIR).some((d) => f.startsWith(d))
+  (f) => f.split("/").length === 2 && f.endsWith(".js") && Object.keys(TYPE_BY_DIR).some((d) => f.startsWith(d))
 );
 if (jsFiles.length === 0) process.exit(0);
 
-let meta = {};
-try {
-  meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
-} catch (e) {
-  meta = {};
+const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+const indexed = new Map();
+for (const file of git(["ls-files", "-z", "--", ...Object.keys(TYPE_BY_DIR)]).split("\0")) {
+  if (!/^(scripts|widgets|helpers)\/[^/]+\.js$/.test(file)) continue;
+  const name = path.basename(file, ".js");
+  if (indexed.has(name)) throw Error("Duplicate script: " + name);
+  indexed.set(name, file);
 }
 
 const now = new Date().toISOString();
@@ -83,26 +85,30 @@ let changed = false;
 
 for (const file of jsFiles) {
   // Hash the STAGED blob (what will actually be committed), not the worktree.
-  let content;
-  try {
-    content = execFileSync("git", ["show", `:${file}`], { cwd: root, encoding: "utf8" });
-  } catch (e) {
+  const base = path.basename(file, ".js");
+  if (base === "ServersList" || (meta[base] && !meta[base].type)) continue;
+  if (!indexed.has(base)) {
+    if (meta[base]) {
+      delete meta[base];
+      changed = true;
+    }
     continue;
   }
-
-  const base = path.basename(file).replace(/\.js$/, "");
+  if (indexed.get(base) !== file) continue;
+  const content = git(["show", `:${file}`]);
   const hash = computeHash(content);
   const entry = meta[base] || {};
 
-  if (entry.hash === hash) continue; // content unchanged, nothing to do
+
 
   const dir = Object.keys(TYPE_BY_DIR).find((d) => file.startsWith(d));
+  if (entry.hash === hash && entry.type === TYPE_BY_DIR[dir]) continue;
   const isNew = !meta[base];
 
   meta[base] = {
     ...entry,
     version: isNew ? "1.0.0" : bumpVersion(entry.version || "0.0.0", bump),
-    type: entry.type || TYPE_BY_DIR[dir],
+    type: TYPE_BY_DIR[dir],
     hash,
     lastUpdated: now,
   };

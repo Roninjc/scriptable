@@ -58,3 +58,210 @@ module.exports.fetchGitHubJSON = async (githubToken, githubRepo, path, BRANCH) =
   const decoded = await fetchAndDecodeGitHubFile(githubToken, githubRepo, path, BRANCH);
   return JSON.parse(decoded);
 }
+
+const types = ["script", "helper", "widget"]
+const fold = name => name.normalize("NFC").toLowerCase()
+const hash = module.exports.computeHash
+
+function classify(local, remote, base) {
+  if (local === remote) return "Equal"
+  if (remote == null) return base ? "Removed upstream" : "New local"
+  if (local == null) return base ? "Missing locally" : "Install"
+  if (hash(local) === base) return "Download"
+  if (hash(remote) === base) return "Upload"
+  return "Conflict"
+}
+module.exports.classify = classify
+
+async function choose(title, message, actions) {
+  const alert = new Alert()
+  alert.title = title
+  alert.message = message
+  for (const action of actions) alert.addAction(action)
+  alert.addCancelAction("Cancel")
+  return actions[await alert.presentSheet()]
+}
+
+async function run(mode) {
+  let fm
+  try {
+    fm = FileManager.iCloud()
+    fm.documentsDirectory()
+  } catch (_) { fm = FileManager.local() }
+  const path = file => fm.joinPath(fm.documentsDirectory(), file)
+  async function read(file) {
+    if (!fm.fileExists(path(file))) return null
+    if (fm.isFileStoredIniCloud(path(file))) await fm.downloadFileFromiCloud(path(file))
+    const value = fm.readString(path(file))
+    if (typeof value !== "string") throw Error("Cannot read " + file)
+    return value
+  }
+  const cfg = JSON.parse(await read("config/config.json"))
+  const repo = cfg.GITHUB_USER + "/" + (cfg.GITHUB_REPO || "scriptable")
+  const branch = cfg.BRANCH || "main"
+  const manifest = cfg.META_FILE || "config/scripts-meta.json"
+  const state = "config/scripts-meta.json"
+  const before = await read(state)
+  const base = Object.assign(Object.create(null), JSON.parse(before ?? "{}"))
+  const token = Keychain.get("github_scriptable_token")
+  if (!token) throw Error("Missing GitHub token")
+  async function api(route, body) {
+    const req = new Request("https://api.github.com/" + (body ? "graphql" : "repos/" + repo + "/" + route))
+    req.headers = { Authorization: "Bearer " + token, "User-Agent": "ScriptableSync", "Content-Type": "application/json" }
+    if (body) {
+      req.method = "POST"
+      req.body = JSON.stringify(body)
+    }
+    const result = await req.loadJSON()
+    if (req.response.statusCode !== 200 || result.errors)
+      throw Error(result.errors?.[0]?.message || result.message || "GitHub request failed")
+    return result
+  }
+  const head = async () => (await api("git/ref/heads/" + branch.split("/").map(encodeURIComponent).join("/"))).object.sha
+  const oid = await head()
+  const commit = await api("git/commits/" + oid)
+  const tree = await api("git/trees/" + commit.tree.sha + "?recursive=1")
+  if (tree.truncated || !tree.tree.length) throw Error("Incomplete Git tree")
+  async function blob(item) {
+    if (!item || item.mode !== "100644" && item.mode !== "100755") throw Error("Missing or unsafe Git file")
+    const data = await api("git/blobs/" + item.sha)
+    if (data.encoding !== "base64" || typeof data.content !== "string") throw Error("Invalid Git blob")
+    const text = Data.fromBase64String(data.content.replace(/\s/g, "")).toRawString()
+    if (typeof text !== "string") throw Error("Invalid text")
+    return text
+  }
+  const meta = JSON.parse(await blob(tree.tree.find(i => i.path === manifest)))
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) throw Error("Invalid manifest")
+  const blocked = new Set(["ServersList", ...(cfg.PRIVATE_FILES || [])].map(fold))
+  for (const map of [meta, base]) {
+    for (const name of Object.keys(map)) {
+      if (!types.includes(map[name]?.type)) blocked.add(fold(name))
+    }
+  }
+  const files = new Map()
+  const names = new Map()
+  function include(name) {
+    const key = fold(name)
+    if (blocked.has(key) || /[\\/:\x00-\x1f]|^\.|secret|password|token|private|credential|\.local$/i.test(name) ||
+        !name || name in Object.prototype) return false
+    if (names.has(key) && names.get(key) !== name) throw Error("Ambiguous name " + name)
+    names.set(key, name)
+    return true
+  }
+  for (const item of tree.tree) {
+    const match = /^(script|widget|helper)s\/([^/]+)\.js$/.exec(item.path)
+    if (!match || !include(match[2])) continue
+    if (files.has(match[2])) throw Error("Duplicate " + match[2])
+    files.set(match[2], { ...item, kind: match[1] })
+  }
+  for (const name of [...Object.keys(base), ...(cfg.PUBLISH_FILES || [])]) include(name)
+  const rows = []
+  for (const name of names.values()) {
+    const item = files.get(name)
+    const local = await read(name + ".js")
+    const remote = item ? await blob(item) : null
+    const status = classify(local, remote, base[name]?.hash)
+    const entry = item && { ...meta[name], type: item.kind, hash: hash(remote) }
+    if (status === "Equal" && JSON.stringify(entry) === JSON.stringify(base[name])) continue
+    const actions = []
+    if (status === "Equal") actions.push("Reconcile")
+    else {
+      if (mode !== "Push" && item && status !== "Upload") actions.push("Download")
+      if (mode !== "Push" && status === "Removed upstream") actions.push("Archive")
+      if (mode !== "Pull" && (status === "Upload" || status === "New local")) actions.push("Upload")
+    }
+    rows.push({ name, local, remote, status, entry, actions })
+  }
+  const summary = rows.map(r => r.status + " · " + r.name).join("\n")
+  if (!rows.length) return "Up to date"
+  const review = await choose(mode + " · " + repo + " @ " + branch, summary, ["Select individually", "Safe downloads and metadata only"])
+  if (!review) return
+  const selected = []
+  for (const row of rows) {
+    if (!row.actions.length) continue
+    if (review === "Select individually") {
+      row.action = await choose(row.name, row.status + (row.local != null ? " · Download replaces local edits after backup" : ""), [...row.actions, "Skip"])
+      if (!row.action) return
+      if (row.action === "Skip") continue
+    } else if (["Install", "Download", "Equal"].includes(row.status)) {
+      row.action = row.actions[0]
+    } else continue
+    if (row.action === "Upload") {
+      const type = row.entry?.type || await choose(row.name, "Publish new file", types)
+      if (!type) return
+      const version = (row.entry?.version || "1.0.0").split(".").map(Number)
+      if (row.entry) {
+        const bump = await choose(row.name, "Version bump", ["patch", "minor", "major"])
+        if (!bump) return
+        const index = ["major", "minor", "patch"].indexOf(bump)
+        version[index]++
+        version.fill(0, index + 1)
+      }
+      row.entry = { ...row.entry, type, version: version.join("."), hash: hash(row.local), lastUpdated: new Date().toISOString() }
+    }
+    selected.push(row)
+  }
+  if (!selected.length) return "Nothing selected"
+  const report = selected.map(r => r.action + " · " + r.name).join("\n")
+  if (!await choose("Confirm " + branch, report, ["Apply"])) return
+  if (await head() !== oid) throw Error("Branch changed. Run Sync again.")
+  const disk = FileManager.local()
+  const folder = disk.joinPath(disk.documentsDirectory(), "SyncBackups/" + Date.now())
+  disk.createDirectory(folder, true)
+  function backup(file, value) {
+    const target = disk.joinPath(folder, file + ".bak")
+    disk.writeString(target, value)
+    if (disk.readString(target) !== value) throw Error("Backup failed")
+  }
+  if (before !== null) backup("scripts-meta.json", before)
+  async function check(row) {
+    if (await read(row.name + ".js") !== row.local) throw Error(row.name + " changed locally")
+  }
+  const additions = []
+  function add(path, text) {
+    additions.push({ path, contents: Data.fromString(text).toBase64String() })
+  }
+  for (const row of selected) {
+    await check(row)
+    if (row.action === "Upload") {
+      meta[row.name] = row.entry
+      add(row.entry.type + "s/" + row.name + ".js", row.local)
+    }
+    if (row.local !== null && ["Archive", "Download"].includes(row.action)) backup(row.name + ".js", row.local)
+  }
+  if (additions.length) {
+    add(manifest, JSON.stringify(meta, null, 2) + "\n")
+    const result = await api("", {
+      query: "mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}",
+      variables: { input: {
+        branch: { repositoryNameWithOwner: repo, branchName: branch },
+        expectedHeadOid: oid, message: { headline: "Sync Scriptable from iOS" },
+        fileChanges: { additions }
+      } }
+    })
+    if (!result.data?.createCommitOnBranch?.commit?.oid) throw Error("Unconfirmed commit")
+  }
+  for (const row of selected) {
+    await check(row)
+    const file = row.name + ".js"
+    if (row.action === "Archive") fm.remove(path(file))
+    if (row.action === "Download") fm.writeString(path(file), row.remote)
+    if (await read(file) !== (row.action === "Upload" ? row.local : row.remote)) throw Error("Verification failed for " + file)
+    if (row.entry) base[row.name] = row.entry
+    else delete base[row.name]
+  }
+  if (await read(state) !== before) throw Error("Local metadata changed")
+  const next = JSON.stringify(base, null, 2) + "\n"
+  fm.writeString(path(state), next)
+  if (await read(state) !== next) throw Error("Metadata verification failed")
+  return report + "\n" + folder
+}
+
+module.exports.sync = async mode => {
+  try {
+    const report = await run(mode)
+    if (report) await module.exports.errorAlert(mode, report)
+  } catch (error) {
+    await module.exports.errorAlert("Sync stopped", error.message + "\nCheck GitHub and local SyncBackups before retrying.")
+  }
+}
