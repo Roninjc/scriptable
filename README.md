@@ -135,3 +135,11 @@ META_BUMP=major git commit -m "feat!: ..."
 ```
 
 Since this hook and `Push` both bump versions, prefer editing a script in one place at a time (here *or* on the device) to avoid double bumps.
+
+### Standalone iPhone integration test
+
+Copy the complete contents of [SyncTestsStandalone.js](tests/SyncTestsStandalone.js) into a new Scriptable script called SyncTests. Keep Scriptable open and run it once with iCloud enabled and the existing Keychain token. It targets Roninjc/scriptable at feat/scriptable-sync. It creates a unique sync-test/ branch with synthetic commits, an isolated iCloud folder and temporary local backups. It needs permission to create, write and delete that branch. No config changes or Git module installation are required.
+
+Copy the final report. If interrupted, look for the reported branch and matching SyncTest UUID folders in iCloud and local Scriptable Documents. Cleanup runs on handled failures but cannot run after a forced exit. This checks iCloud-backed file access on one device, not propagation to another device. Dialog choices are automated. The rename test also checks removal of the old path.
+
+Regenerate the standalone test with `sh tests/build-device.sh` after engine or test edits. Run `node --test tests/*.test.js` to exercise the generated file with simulated services.

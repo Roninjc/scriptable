@@ -9,7 +9,7 @@ module.exports.computeHash = (str) => {
     hash = ((hash << 5) - hash) + chr;
     hash |= 0;
   }
-  return hash.toString(16);  
+  return hash.toString(16);
 }
 
 
@@ -82,13 +82,16 @@ async function choose(title, message, actions) {
   return actions[await alert.presentSheet()]
 }
 
-async function run(mode) {
+module.exports.runSync = run
+async function run(mode, sandbox) {
+  const prompt = sandbox ? sandbox.choose : choose
   let fm
-  try {
+  if (sandbox) fm = FileManager.iCloud()
+  else try {
     fm = FileManager.iCloud()
     fm.documentsDirectory()
   } catch (_) { fm = FileManager.local() }
-  const path = file => fm.joinPath(fm.documentsDirectory(), file)
+  const path = file => fm.joinPath(sandbox ? sandbox.root : fm.documentsDirectory(), file)
   async function read(file) {
     if (!fm.fileExists(path(file))) return null
     if (fm.isFileStoredIniCloud(path(file))) await fm.downloadFileFromiCloud(path(file))
@@ -141,6 +144,7 @@ async function run(mode) {
   const files = new Map()
   const names = new Map()
   function include(name) {
+    if (sandbox && !sandbox.names.includes(name)) return false
     const key = fold(name)
     if (blocked.has(key) || /[\\/:\x00-\x1f]|^\.|secret|password|token|private|credential|\.local$/i.test(name) ||
         !name || name in Object.prototype) return false
@@ -174,24 +178,24 @@ async function run(mode) {
   }
   const summary = rows.map(r => r.status + " · " + r.name).join("\n")
   if (!rows.length) return "Up to date"
-  const review = await choose(mode + " · " + repo + " @ " + branch, summary, ["Select individually", "Safe downloads and metadata only"])
+  const review = await prompt(mode + " · " + repo + " @ " + branch, summary, ["Select individually", "Safe downloads and metadata only"])
   if (!review) return
   const selected = []
   for (const row of rows) {
     if (!row.actions.length) continue
     if (review === "Select individually") {
-      row.action = await choose(row.name, row.status + (row.local != null ? " · Download replaces local edits after backup" : ""), [...row.actions, "Skip"])
+      row.action = await prompt(row.name, row.status + (row.local != null ? " · Download replaces local edits after backup" : ""), [...row.actions, "Skip"])
       if (!row.action) return
       if (row.action === "Skip") continue
     } else if (["Install", "Download", "Equal"].includes(row.status)) {
       row.action = row.actions[0]
     } else continue
     if (row.action === "Upload") {
-      const type = row.entry?.type || await choose(row.name, "Publish new file", types)
+      const type = row.entry?.type || await prompt(row.name, "Publish new file", types)
       if (!type) return
       const version = (row.entry?.version || "1.0.0").split(".").map(Number)
       if (row.entry) {
-        const bump = await choose(row.name, "Version bump", ["patch", "minor", "major"])
+        const bump = await prompt(row.name, "Version bump", ["patch", "minor", "major"])
         if (!bump) return
         const index = ["major", "minor", "patch"].indexOf(bump)
         version[index]++
@@ -203,10 +207,10 @@ async function run(mode) {
   }
   if (!selected.length) return "Nothing selected"
   const report = selected.map(r => r.action + " · " + r.name).join("\n")
-  if (!await choose("Confirm " + branch, report, ["Apply"])) return
+  if (!await prompt("Confirm " + branch, report, ["Apply"])) return
   if (await head() !== oid) throw Error("Branch changed. Run Sync again.")
   const disk = FileManager.local()
-  const folder = disk.joinPath(disk.documentsDirectory(), "SyncBackups/" + Date.now())
+  const folder = disk.joinPath(sandbox ? sandbox.backups : disk.documentsDirectory(), "SyncBackups/" + Date.now())
   disk.createDirectory(folder, true)
   function backup(file, value) {
     const target = disk.joinPath(folder, file + ".bak")
