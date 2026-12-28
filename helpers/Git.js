@@ -73,6 +73,44 @@ function classify(local, remote, base) {
 }
 module.exports.classify = classify
 
+const labels = {
+  Conflict: "⚠️ Conflict",
+  "Removed upstream": "🗑️ Removed upstream",
+  Archive: "📦 Archive",
+  "Missing locally": "📱 Missing locally",
+  Download: "⬇️ Download",
+  Install: "➕ Install",
+  Upload: "⬆️ Upload",
+  "New local": "🆕 New local",
+  Equal: "🏷️ Metadata only"
+}
+
+function versions(row) {
+  const local = row.localVersion
+  const remote = row.remoteVersion
+  if (row.action === "Upload")
+    return (remote ? "v" + remote + " → " : "") + "v" + row.entry.version
+  if (row.status === "Equal" && local === remote) return ""
+  return [local && "📱 " + local, remote && "☁️ " + remote].filter(Boolean).join("  ")
+}
+
+function formatSummary(rows) {
+  const groups = new Map()
+  for (const row of rows) {
+    const key = row.action === "Archive" || row.action === "Upload" ? row.action
+      : row.action === "Download" && row.status !== "Install" ? "Download" : row.status
+    if (!groups.has(key)) groups.set(key, [])
+    const detail = versions(row)
+    const warning = row.status === "Conflict" && row.action ? "⚠️ " : ""
+    groups.get(key).push(warning + row.name + (detail ? " · " + detail : ""))
+  }
+  return Object.keys(labels).filter(key => groups.has(key)).map(key => {
+    const names = groups.get(key)
+    return labels[key] + " (" + names.length + ")\n" + names.join("\n")
+  }).join("\n\n")
+}
+module.exports.formatSummary = formatSummary
+
 async function choose(title, message, actions) {
   const alert = new Alert()
   alert.title = title
@@ -168,23 +206,30 @@ async function run(mode, sandbox) {
     const entry = item && { ...meta[name], type: item.kind, hash: hash(remote) }
     if (status === "Equal" && JSON.stringify(entry) === JSON.stringify(base[name])) continue
     const actions = []
-    if (status === "Equal") actions.push("Reconcile")
+    if (status === "Equal") actions.push("Metadata only")
     else {
       if (mode !== "Push" && item && status !== "Upload") actions.push("Download")
       if (mode !== "Push" && status === "Removed upstream") actions.push("Archive")
       if (mode !== "Pull" && (status === "Upload" || status === "New local")) actions.push("Upload")
     }
-    rows.push({ name, local, remote, status, entry, actions })
+    rows.push({ name, local, remote, status, entry, actions,
+      localVersion: base[name]?.version, remoteVersion: entry?.version })
+
   }
-  const summary = rows.map(r => r.status + " · " + r.name).join("\n")
+  const summary = formatSummary(rows)
   if (!rows.length) return "Up to date"
-  const review = await prompt(mode + " · " + repo + " @ " + branch, summary, ["Select individually", "Safe downloads and metadata only"])
+  const review = await prompt(mode + " (" + rows.length + ") · " + repo + " @ " + branch, summary, ["Select individually", "Safe downloads and metadata only"])
   if (!review) return
   const selected = []
   for (const row of rows) {
     if (!row.actions.length) continue
     if (review === "Select individually") {
-      row.action = await prompt(row.name, row.status + (row.local != null ? " · Download replaces local edits after backup" : ""), [...row.actions, "Skip"])
+      const detail = [labels[row.status], versions(row)]
+      if (row.local != null && row.actions.includes("Download"))
+        detail.push("Download replaces the local copy after backup.")
+      if (row.actions.includes("Archive"))
+        detail.push("Archive removes the local copy after backup.")
+      row.action = await prompt(row.name, detail.filter(Boolean).join("\n"), [...row.actions, "Skip"], row.status)
       if (!row.action) return
       if (row.action === "Skip") continue
     } else if (["Install", "Download", "Equal"].includes(row.status)) {
@@ -206,8 +251,8 @@ async function run(mode, sandbox) {
     selected.push(row)
   }
   if (!selected.length) return "Nothing selected"
-  const report = selected.map(r => r.action + " · " + r.name).join("\n")
-  if (!await prompt("Confirm " + branch, report, ["Apply"])) return
+  const report = formatSummary(selected)
+  if (!await prompt("Confirm " + branch + " (" + selected.length + ")", report, ["Apply"])) return
   if (await head() !== oid) throw Error("Branch changed. Run Sync again.")
   const disk = FileManager.local()
   const folder = disk.joinPath(sandbox ? sandbox.backups : disk.documentsDirectory(), "SyncBackups/" + Date.now())

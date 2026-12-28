@@ -43,7 +43,7 @@ async function exercise(expected, action, beforeApply) {
   const seen = []
   const result = await git.runSync("Sync", {
     root, backups, names:[id, id+"Moved", "ServersList"],
-    async choose(title, message, options) {
+    async choose(title, message, options, status) {
       if (options.includes("Select individually")) {
         check(!message.includes("ServersList"), "Aparece un archivo privado")
         return "Select individually"
@@ -54,7 +54,6 @@ async function exercise(expected, action, beforeApply) {
       }
       if (options.includes("script")) return "script"
       if (options.includes("patch")) return "patch"
-      const status = message.split(" · ")[0]
       seen.push(status)
       const pick = typeof action === "string" ? action : action[status]
       check(options.includes(pick), "Acción inesperada " + status)

@@ -73,3 +73,16 @@ test("rename archives old edits and installs new path without pushing",async()=>
   assert.equal(files["B.js"],"old")
   assert.deepEqual(Object.keys(JSON.parse(files[state])),["B"])
 })
+
+test("review groups metadata and distinguishes stored versions from proposed uploads", () => {
+  const { formatSummary } = require("../helpers/Git")
+  const rows = [
+    {name:"CountryFlags",status:"Equal"},
+    {name:"OnCall",status:"Download",localVersion:"1.0.0",remoteVersion:"1.1.0"},
+    {name:"CountryColors",status:"Equal"}
+  ]
+  assert.equal(formatSummary(rows),
+    "⬇️ Download (1)\nOnCall · 📱 1.0.0  ☁️ 1.1.0\n\n🏷️ Metadata only (2)\nCountryFlags\nCountryColors")
+  assert.equal(formatSummary([{name:"Git",status:"Upload",action:"Upload",remoteVersion:"1.0.0",entry:{version:"1.0.1"}}]),
+    "⬆️ Upload (1)\nGit · v1.0.0 → v1.0.1")
+})

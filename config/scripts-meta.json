@@ -42,9 +42,9 @@
     "hash": "-6dbe4deb"
   },
   "Git": {
-    "hash": "-7f6eda13",
-    "lastUpdated": "2026-12-27T18:28:29.699Z",
-    "version": "0.2.5",
+    "hash": "-129a0fac",
+    "lastUpdated": "2026-12-28T14:58:55.471Z",
+    "version": "0.2.6",
     "type": "helper"
   },
   "Shared frame": {
