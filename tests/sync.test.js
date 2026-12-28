@@ -82,7 +82,21 @@ test("review groups metadata and distinguishes stored versions from proposed upl
     {name:"CountryColors",status:"Equal"}
   ]
   assert.equal(formatSummary(rows),
-    "⬇️ Download (1)\nOnCall · 📱 1.0.0  ☁️ 1.1.0\n\n🏷️ Metadata only (2)\nCountryFlags\nCountryColors")
+    "⬇️ Download (1)\nOnCall · 1.0.0 → 1.1.0\n\n🏷️ Metadata only (2)\nCountryFlags\nCountryColors")
   assert.equal(formatSummary([{name:"Git",status:"Upload",action:"Upload",remoteVersion:"1.0.0",entry:{version:"1.0.1"}}]),
     "⬆️ Upload (1)\nGit · v1.0.0 → v1.0.1")
+})
+
+test("same-version edits and obsolete metadata are explicit in both screens", () => {
+  const { formatSummary } = require("../helpers/Git")
+  const versions = {localVersion:"1.0.0", remoteVersion:"1.0.0"}
+  for (const action of [undefined, "Download"]) {
+    const summary = formatSummary([
+      {name:"OnCall", status:"Download", action, ...versions},
+      {name:"Setup Worldwide Sync", status:"Equal", remote:null, localVersion:"1.0.0"}
+    ])
+    assert.match(summary, /OnCall · v1\.0\.0 · Modified/)
+    assert.match(summary, /Setup Worldwide Sync · Clear stale record/)
+  }
+  assert.match(formatSummary([{name:"Git",status:"Upload",...versions}]), /Git · v1\.0\.0 · Local edits/)
 })

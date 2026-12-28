@@ -90,7 +90,15 @@ function versions(row) {
   const remote = row.remoteVersion
   if (row.action === "Upload")
     return (remote ? "v" + remote + " → " : "") + "v" + row.entry.version
-  if (row.status === "Equal" && local === remote) return ""
+  if (row.status === "Equal" && row.remote === null) return "Clear stale record"
+  if (local && local === remote) {
+    if (row.status === "Equal") return ""
+    if (row.status === "Download") return "v" + local + " · Modified"
+    if (row.status === "Upload") return "v" + local + " · Local edits"
+    if (row.status === "Conflict") return "v" + local + " · Different content"
+  }
+  if (local && remote && ["Download", "Equal"].includes(row.status))
+    return local + " → " + remote
   return [local && "📱 " + local, remote && "☁️ " + remote].filter(Boolean).join("  ")
 }
 
