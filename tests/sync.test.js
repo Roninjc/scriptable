@@ -11,7 +11,7 @@ test("three-way comparison", () => {
 })
 
 const state = "config/scripts-meta.json"
-async function simulate({ reject, fail, rename, cancel, conflict } = {}) {
+async function simulate({ reject, fail, rename, cancel, conflict, concurrent } = {}) {
   const entry = {type:"script", hash:hash("old"), version:"1.0.0"}
   const original = JSON.stringify({A:entry})
   const files = { [state]:original, "config/config.json":'{"GITHUB_USER":"u"}', "A.js":"edited", "ServersList.js":"private" }
@@ -29,7 +29,9 @@ async function simulate({ reject, fail, rename, cancel, conflict } = {}) {
   let input, message
   global.Alert = class {
     addAction(){} addCancelAction(){}
-    presentSheet(){return cancel && this.title.startsWith("Confirm") ? -1 : 0}
+    presentSheet(){
+      if (concurrent && this.title.startsWith("Confirm")) files[state] = "{}"
+      return cancel && this.title.startsWith("Confirm") ? -1 : 0}
     present(){message=this.message}
   }
   global.Request = class {
@@ -99,4 +101,12 @@ test("same-version edits and obsolete metadata are explicit in both screens", ()
     assert.match(summary, /Setup Worldwide Sync · Clear stale record/)
   }
   assert.match(formatSummary([{name:"Git",status:"Upload",...versions}]), /Git · v1\.0\.0 · Local edits/)
+})
+
+test("another sync during review stops publication and preserves local changes", async () => {
+  const { files, input, message } = await simulate({ concurrent:true })
+  assert.match(message, /Local metadata changed/)
+  assert.equal(input, undefined)
+  assert.equal(files[state], "{}")
+  assert.equal(files["A.js"], "edited")
 })

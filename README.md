@@ -74,14 +74,14 @@ Run **Sync** to review changes, select individual actions or accept only install
 
 GitHub's branch tree determines names and folders. Sync reads the actual blobs at one commit and compares both copies with the last local manifest hash. Equal files can refresh metadata. A changed phone copy can be published when GitHub matches the baseline. Divergent copies without a trustworthy common version require individual review. Download keeps GitHub's version and backs up the phone copy. To combine edits, recover the backup, edit the downloaded script and run Sync again.
 
-- Add new local basenames without `.js` to `PUBLISH_FILES` in device config to offer them for upload. Choose the folder on publication. Use `PRIVATE_FILES` for additional exclusions. ServersList, untyped entries and common secret filenames are excluded. Review contents yourself, as name filters cannot detect embedded credentials.
+- Add new local basenames without `.js` to `PUBLISH_FILES` in device config to offer them for upload. Choose the folder on publication. Use `PRIVATE_FILES` for additional exclusions with or without the .js extension. ServersList, untyped entries and common secret filenames are excluded. Review contents yourself, as name filters cannot detect embedded credentials.
 - Delete or rename on GitHub. A missing local file offers reinstall only. A remote rename appears as an install plus an optional archive of the old name. Review both separately. Archive removes the iCloud copy after verifying a local backup. Restore by copying the relevant `.bak` from local Scriptable Documents under `SyncBackups/<timestamp>/` and removing the suffix. Backups are retained until manually removed.
 - Uploads and the manifest share one GitHub GraphQL commit guarded by `expectedHeadOid`. Use a token with repository contents read/write access. Re-run after concurrent edits or ambiguous network failures. Local writes are verified before saving the baseline. An interrupted batch may leave a committed upload or some downloaded files in place. Check backups before retrying.
 - Use one repository and branch per device folder. Legacy 32-bit hashes can collide. Each scan reads one blob per managed script and consumes API quota. Case collisions and duplicate basenames stop review.
 
 ### Verification
 
-Run `node --test tests/sync.test.js` for simulated Scriptable storage, dialogs and GitHub responses. On iOS use a disposable branch and separate test folder. Install, edit on the phone, publish and check the commit. Edit both copies, cancel review and verify neither changed. Then download and inspect the backup. Rename upstream and verify the old file remains until archive is confirmed. Change the branch during review to check stale publication rejection. Mocks cannot verify iCloud behavior, iOS dialogs or live token permissions.
+Run `node --test tests/*.test.js` for simulated Scriptable storage, dialogs and GitHub responses. On iOS use a disposable branch and separate test folder. Install, edit on the phone, publish and check the commit. Edit both copies, cancel review and verify neither changed. Then download and inspect the backup. Rename upstream and verify the old file remains until archive is confirmed. Change the branch during review to check stale publication rejection. Mocks cannot verify iCloud behavior, iOS dialogs or live token permissions.
 
 ### Setup (on device)
 
@@ -138,7 +138,7 @@ Since this hook and `Push` both bump versions, prefer editing a script in one pl
 
 ### Standalone iPhone integration test
 
-Copy the complete contents of [SyncTestsStandalone.js](tests/SyncTestsStandalone.js) into a new Scriptable script called SyncTests. Keep Scriptable open and run it once with iCloud enabled and the existing Keychain token. It targets Roninjc/scriptable at feat/scriptable-sync. It creates a unique sync-test/ branch with synthetic commits, an isolated iCloud folder and temporary local backups. It needs permission to create, write and delete that branch. No config changes or Git module installation are required.
+Copy the complete contents of [SyncTestsStandalone.js](tests/SyncTestsStandalone.js) into a new Scriptable script called SyncTests. Keep Scriptable open and run it once with iCloud enabled and the existing Keychain token. It targets Roninjc/scriptable at main. It creates a unique sync-test/ branch with synthetic commits, an isolated iCloud folder and temporary local backups. It needs permission to create, write and delete that branch. No config changes or Git module installation are required.
 
 Copy the final report. If interrupted, look for the reported branch and matching SyncTest UUID folders in iCloud and local Scriptable Documents. Cleanup runs on handled failures but cannot run after a forced exit. This checks iCloud-backed file access on one device, not propagation to another device. Dialog choices are automated. The rename test also checks removal of the old path.
 

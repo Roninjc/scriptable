@@ -154,7 +154,9 @@ async function run(mode, sandbox) {
   const manifest = cfg.META_FILE || "config/scripts-meta.json"
   const state = "config/scripts-meta.json"
   const before = await read(state)
-  const base = Object.assign(Object.create(null), JSON.parse(before ?? "{}"))
+  const parsed = JSON.parse(before ?? "{}")
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw Error("Invalid local metadata")
+  const base = Object.assign(Object.create(null), parsed)
   const token = Keychain.get("github_scriptable_token")
   if (!token) throw Error("Missing GitHub token")
   async function api(route, body) {
@@ -184,7 +186,7 @@ async function run(mode, sandbox) {
   }
   const meta = JSON.parse(await blob(tree.tree.find(i => i.path === manifest)))
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) throw Error("Invalid manifest")
-  const blocked = new Set(["ServersList", ...(cfg.PRIVATE_FILES || [])].map(fold))
+  const blocked = new Set(["ServersList", ...(cfg.PRIVATE_FILES || [])].flatMap(name => [fold(name), fold(name).replace(/\.js$/, "")]))
   for (const map of [meta, base]) {
     for (const name of Object.keys(map)) {
       if (!types.includes(map[name]?.type)) blocked.add(fold(name))
@@ -289,6 +291,8 @@ async function run(mode, sandbox) {
     }
     if (row.local !== null && ["Archive", "Download"].includes(row.action)) backup(row.name + ".js", row.local)
   }
+  // Another run may have completed while the review sheet was open.
+  if (await read(state) !== before) throw Error("Local metadata changed")
   if (additions.length) {
     add(manifest, JSON.stringify(meta, null, 2) + "\n")
     const result = await api("", {
@@ -331,7 +335,7 @@ const log = []
 const id = "SyncTest" + UUID.string().replace(/-/g, "")
 const branch = "sync-test/" + id
 const repo = "Roninjc/scriptable"
-const source = "feat/scriptable-sync"
+const source = "main"
 const cloud = FileManager.iCloud()
 const disk = FileManager.local()
 const root = cloud.joinPath(cloud.documentsDirectory(), id)
