@@ -164,5 +164,41 @@
     "type": "script",
     "hash": "-5a917305",
     "lastUpdated": "2026-12-27T18:12:06.208Z"
+  },
+  "Cache": {
+    "version": "1.0.0",
+    "type": "helper",
+    "hash": "388041a0",
+    "lastUpdated": "2026-12-29T20:49:00.128Z"
+  },
+  "HomeAssistant": {
+    "version": "1.0.0",
+    "type": "helper",
+    "hash": "4659b3d3",
+    "lastUpdated": "2026-12-29T20:49:00.128Z"
+  },
+  "Logger": {
+    "version": "1.0.0",
+    "type": "helper",
+    "hash": "6ab7c334",
+    "lastUpdated": "2026-12-29T20:49:00.128Z"
+  },
+  "Notifications": {
+    "version": "1.0.0",
+    "type": "helper",
+    "hash": "42357dfb",
+    "lastUpdated": "2026-12-29T20:49:00.128Z"
+  },
+  "Settings": {
+    "version": "1.0.0",
+    "type": "helper",
+    "hash": "63fc82c3",
+    "lastUpdated": "2026-12-29T20:49:00.128Z"
+  },
+  "Theme": {
+    "version": "1.0.0",
+    "type": "helper",
+    "hash": "63d62416",
+    "lastUpdated": "2026-12-29T20:49:00.128Z"
   }
 }

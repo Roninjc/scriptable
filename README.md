@@ -143,3 +143,45 @@ Copy the complete contents of [SyncTestsStandalone.js](tests/SyncTestsStandalone
 Copy the final report. If interrupted, look for the reported branch and matching SyncTest UUID folders in iCloud and local Scriptable Documents. Cleanup runs on handled failures but cannot run after a forced exit. This checks iCloud-backed file access on one device, not propagation to another device. Dialog choices are automated. The rename test also checks removal of the old path.
 
 Regenerate the standalone test with `sh tests/build-device.sh` after engine or test edits. Run `node --test tests/*.test.js` to exercise the generated file with simulated services.
+
+## Shared widget helpers
+
+Install the six helpers together through Sync. Import by base name in Scriptable.
+Existing widgets keep their current implementations. For example, with a token
+already stored under the existing Keychain name `haos`:
+
+```js
+const prefs = importModule("Settings").settings("room")
+const { url } = prefs.read({ url: "https://ha.example.org" })
+const ha = importModule("HomeAssistant").client(url)
+const cache = importModule("Cache").entry("room-temperature")
+const { value, offline } = await cache.get(60000, () => ha.state("sensor.room"))
+const widget = new ListWidget()
+const colors = importModule("Theme").palette()
+widget.backgroundColor = colors.background
+widget.addText(value.state + (offline ? " (offline)" : "")).textColor = colors.text
+Script.setWidget(widget)
+Script.complete()
+```
+
+- `prefs.save({ url })` replaces public preferences in local JSON. Use
+  `importModule("Settings").secret.set(key, token)` for secrets supplied at runtime.
+  `secret.get(key)` returns null when absent. `secret.remove(key)` deletes it.
+  Keychain names are global. Never put credentials in preferences, URLs or cache.
+- `client(url, key, timeoutSeconds)` defaults to haos and five seconds. Use HTTPS.
+  Raw and Bearer-prefixed tokens work. `ha.call(domain, service, data)` sends a
+  POST. Both operations expect JSON and reject on errors.
+- Cache entries expose `read()` (timestamped record or null), `write(value)`,
+  `clear()` and `get(ttlMs, loader, allowStale)`. Zero forces refresh.
+  Any loader error, including HTTP errors, can return old data indefinitely
+  marked offline. Pass false as the third argument to propagate errors.
+  Use distinct keys per account and resource. Reserve the settings: prefix.
+  Writes are best effort on refresh. Cache only JSON-compatible values.
+- `await importModule("Notifications").once("room-hot", { title, body })`
+  returns true when scheduled. Reuse a thread ID to suppress repeats while
+  pending or delivered. Clearing the notification allows another. Separate
+  concurrent script executions can race.
+- `importModule("Logger").logger("room", true)` enables debug alongside info,
+  warn and error. Bearer values are masked. Keep sensitive data out of logs.
+- `Theme.color(lightHex, darkHex)` creates an adaptive color. The palette
+  includes text, background and accent. See [local simulation](preview/README.md).

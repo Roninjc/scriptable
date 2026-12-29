@@ -12,4 +12,21 @@ Runs a widget script in Node against a mocked Scriptable API and renders it as H
 Output: `preview/out/index.html` (git-ignored). Real data is read from Scriptable's iCloud folder when present (`--no-real` to skip).
 Flag icons are served from `assets/flags/`; set `NOFLAGS=1` to preview the emoji fallback.
 Approximate: fonts/text metrics and the image background (stubbed to the themed color) differ slightly from iOS.
-Not mocked: anything that needs the device (Location, Keychain, Request).
+## Service widgets
+
+Run `node preview/preview.js widgets/*.js --no-real` from the repository root.
+Open `preview/out/index.html`. For service scenarios alone, pass
+`"widgets/Shopping list.js" "widgets/Servers healthz.js"`.
+Fixtures cycle through success, empty shopping list with API 503, and offline.
+Shopping starts with a synthetic local list. The existing widget accesses
+`localList.lastChanged` on a successful first fetch even if localList is null,
+so this preview does not cover a clean install.
+
+Use `createRuntime(options).importModule('Cache')` for isolated helper tests.
+See [examples](../tests/helpers.test.js). Options include a Keychain Map
+(`keychain`), `pending` and `delivered` arrays, `modules` overrides, and
+`request(req)` returning `{ statusCode, body }` with an already decoded body.
+Requests without a handler fail offline. No device credentials, network or
+notification delivery are used by these mocks. Local and cloud files share
+one in-memory store. GPS can be supplied via `online`. Symbols, relative time,
+fonts and backgrounds are approximations. Only execute trusted scripts.

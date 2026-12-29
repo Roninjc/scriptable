@@ -9,6 +9,7 @@ const os = require('os')
 const path = require('path')
 const { runWidget } = require('./scriptable-mock')
 
+const { fixtures } = require('./fixtures')
 const root = path.resolve(__dirname, '..')
 const argv = process.argv.slice(2)
 const flag = (n) => argv.includes(n)
@@ -46,14 +47,19 @@ if (!flag('--no-real') && fs.existsSync(realPath)) {
 
 ;(async () => {
   const cards = []
-  for (const sc of scenarios) {
+  const serviceNames = ['En línea', 'Lista vacía · API 503', 'Sin conexión']
+  const services = widgetFiles.filter(f => ['Shopping list.js', 'Servers healthz.js'].includes(path.basename(f)))
+  const onlyServices = services.length === widgetFiles.length
+  for (const [i, sc] of scenarios.entries()) {
+    if (onlyServices && i >= serviceNames.length) break
     const row = []
     for (const wf of widgetFiles) for (const param of params) for (const theme of ['light', 'dark']) {
-      const files = { [`/mock/Documents/locationsStore ${year}.json`]: JSON.stringify(sc.locs) }
-      const { html } = await runWidget(wf, { theme, family, files, root, widgetParameter: param })
+      const mock = fixtures(i % serviceNames.length)
+      const files = { ...mock.files, [`/mock/Documents/locationsStore ${year}.json`]: JSON.stringify(sc.locs) }
+      const { html } = await runWidget(wf, { ...mock, theme, family, files, root, widgetParameter: param })
       row.push(`<figure class="${theme}"><div class="wall">${html}</div><figcaption>${path.basename(wf, '.js')}${param ? ' · ' + param : ''} · ${theme}</figcaption></figure>`)
     }
-    cards.push(`<section><h2>${sc.name}</h2><div class="row">${row.join('')}</div></section>`)
+    cards.push(`<section><h2>${[!onlyServices && sc.name, services.length && serviceNames[i % serviceNames.length]].filter(Boolean).join(' · ')}</h2><div class="row">${row.join('')}</div></section>`)
   }
 
   const out = `<!doctype html><meta charset="utf-8"><title>Widget preview – ${path.basename(widgetFile)}</title>

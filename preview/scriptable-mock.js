@@ -229,8 +229,8 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 
 // Runs a Scriptable script (widget file) with the mocked globals.
 // opts: { theme, family, files: {path: string}, root, widgetParameter }
-async function runWidget(file, opts) {
-  const { theme = 'light', family = 'small', files = {}, root, widgetParameter = null, failRead = false, failWrite = false, online = null } = opts
+function createRuntime(opts = {}, file = "Mock.js") {
+  const { theme = 'light', family = 'small', files = {}, root = path.resolve(__dirname, ".."), widgetParameter = null, failRead = false, failWrite = false, online = null } = opts
   const Color = makeColorClass(() => theme)
   const DrawContext = makeDrawContext(Color)
   let captured = null
@@ -241,6 +241,7 @@ async function runWidget(file, opts) {
   const makeFM = () => ({
     documentsDirectory: () => '/mock/Documents',
     joinPath: (a, b) => `${a}/${b}`,
+    remove: p => { delete store[p] },
     fileExists: (p) => p in store || !!flagFile(p),
     readImage: (p) => {
       const f = flagFile(p)
@@ -257,6 +258,22 @@ async function runWidget(file, opts) {
   })
   const FileManager = { iCloud: makeFM, local: makeFM }
 
+  const { keychain = new Map(), pending = [], delivered = [], modules = {} } = opts
+  class Request {
+    constructor(url) { this.url = url; this.method = 'GET' }
+    async load() {
+      if (!opts.request) throw Error('preview: offline')
+      const { statusCode = 200, body } = await opts.request(this)
+      this.response = { statusCode }
+      return body
+    }
+    async loadJSON() { return this.load() }
+  }
+  class Notification {
+    static async allPending() { return pending.slice() }
+    static async allDelivered() { return delivered.slice() }
+    async schedule() { pending.push(this) }
+  }
   const globals = {
     Color, Font: FontProxy, Point, Size, Rect, Path, DrawContext,
     ListWidget, FileManager,
@@ -267,12 +284,26 @@ async function runWidget(file, opts) {
       current: async () => { throw new Error('preview: no GPS') },
       reverseGeocode: async () => { throw new Error('preview: offline') },
     },
-    Keychain: { contains: () => false, get: () => null },
+    Request, Notification,
+    Keychain: {
+      contains: k => keychain.has(k), get: k => keychain.get(k),
+      set: (k, v) => keychain.set(k, v), remove: k => keychain.delete(k)
+    },
+    SFSymbol: { named: name => ({
+      image: new MockImage('<text x="1" y="24" font-size="24">' +
+        (name === 'cart.circle.fill' ? '🛒' : '●') + '</text>', new Size(32, 32))
+    }) },
+    RelativeDateTimeFormatter: class {
+      useNamedDateTimeStyle() {}
+      string(date, now) {
+        return new Intl.RelativeTimeFormat('es').format(Math.round((date - now) / 60000), 'minute')
+      }
+    },
     Device: { isUsingDarkAppearance: () => theme === 'dark' },
     config: { runsInWidget: true, widgetFamily: family },
     args: { widgetParameter },
     Script: { setWidget: (w) => { captured = w }, complete: () => {}, name: () => path.basename(file) },
-    console,
+    console: opts.console || console,
   }
 
   const load = (name, filePath) => {
@@ -282,7 +313,10 @@ async function runWidget(file, opts) {
     const fn = new AsyncFunction(...names, src)
     return { mod, run: () => fn(...Object.values(globals), importModule, mod, mod.exports) }
   }
+  const loaded = new Map()
   const importModule = (name) => {
+    if (loaded.has(name)) return loaded.get(name)
+    if (Object.hasOwn(modules, name)) return modules[name]
     if (name === 'SetWidgetBackground') {
       // Real one reads Scriptable's iCloud backgrounds; preview uses the plain themed fallback.
       return { setWidgetBackground: async (w) => { w.backgroundColor = Color.dynamic(Color.white(), Color.darkGray()) } }
@@ -293,13 +327,21 @@ async function runWidget(file, opts) {
     const src = fs.readFileSync(p, 'utf8')
     const mod = { exports: {} }
     new Function(...Object.keys(globals), 'importModule', 'module', 'exports', src)(...Object.values(globals), importModule, mod, mod.exports)
+    loaded.set(name, mod.exports)
     return mod.exports
   }
 
-  const { run } = load('widget', file)
-  await run()
-  if (!captured) throw new Error('The script never called Script.setWidget()')
-  return { html: renderWidgetHtml(captured, theme, family), family, store }
+  return { importModule, store, pending, delivered, load, widget: () => captured }
 }
 
-module.exports = { runWidget, FAMILY_SIZE }
+async function runWidget(file, opts = {}) {
+  const { theme = 'light', family = 'small' } = opts
+  const runtime = createRuntime(opts, file)
+  const { run } = runtime.load('widget', file)
+  await run()
+  const captured = runtime.widget()
+  if (!captured) throw new Error('The script never called Script.setWidget()')
+  return { html: renderWidgetHtml(captured, theme, family), family, store: runtime.store, pending: runtime.pending }
+}
+
+module.exports = { createRuntime, runWidget, FAMILY_SIZE }
