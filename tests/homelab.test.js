@@ -1,24 +1,26 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
-const source = require("node:fs").readFileSync(require.resolve("../widgets/Servers healthz.js"), "utf8")
-const run = new (async function() {}).constructor("FileManager", "Keychain", "Request",
-  "config", "ListWidget", "Color", "Font", "Script", source)
+const { createRuntime, runWidget } = require("../preview/scriptable-mock")
+const file = require.resolve("../widgets/Servers healthz.js")
 const fixture = {
   version: 1, at: new Date(Date.now() - 60000).toISOString(),
   pve: {status:"ok", ram:79}, pve02:{status:"warn"}, services:{status:"down"},
   apps:{status:"ok",cpu:12,disk:45}, extra:"private"
 }
 function device() {
-  let saved
-  return async (body, widgetFamily = "medium", statusCode = 200) => {
-    const lines = []
-    await run({local:()=>({libraryDirectory:()=>"", joinPath:()=>"", readString:()=>saved,
-      writeString:(_, value)=>{ saved = value; assert.doesNotMatch(value,/private/) }})},
-      {contains:()=>true,get:()=>"https://test.invalid/v1/homelab"},
-      class { response = {statusCode}; async loadJSON(){if (!body) throw Error(); return body} },
-      {widgetFamily}, class { setPadding(){} addSpacer(){} addText(t){lines.push(t);return {}} },
-      class {}, {semiboldSystemFont(){}}, {name:()=>"Servers healthz",setWidget(){},complete(){}})
-    return lines.join("\n")
+  let files = {}
+  return async (body, family = "medium", statusCode = 200) => {
+    const result = await runWidget(file, {
+      files, family,
+      keychain: new Map([["homelab.v1.url", "https://test.invalid/v1/homelab"]]),
+      request(req) {
+        if (!body) throw Error("offline")
+        return { body, statusCode }
+      }
+    })
+    files = result.store
+    assert.doesNotMatch(JSON.stringify(files), /private/)
+    return result.html
   }
 }
 test("render and offline recovery", async () => {
@@ -42,24 +44,35 @@ test("old snapshot and Pi", async () => {
 
 test("first launch saves the private endpoint and subsequent launches reuse it", async () => {
   const endpoint = "https://example.ts.net:9443/v1/homelab"
-  const setupRun = new (async function() {}).constructor("FileManager", "Keychain", "Request",
-    "config", "ListWidget", "Color", "Font", "Script", "args", "Alert", source)
-  const localRun = (...params) => setupRun(...params, {queryParameters:{setup:"1",endpoint}},
-    class {
-      addTextField(_, value){this.value=value}
-      addAction(){} addCancelAction(){} presentAlert(){return 0}
-      textFieldValue(){return this.value}
-    })
-  const keys = new Map()
+  const keychain = new Map()
   const requests = []
-  let previews = 0
-  for (const launch of [localRun, run]) {
-    await launch({local:()=>({libraryDirectory:()=>"", joinPath:()=>"", writeString(){}})},
-      {contains:k=>keys.has(k),get:k=>keys.get(k),set:(k,v)=>keys.set(k,v)},
-      class { constructor(url){requests.push(url)} response={statusCode:200}; async loadJSON(){return fixture} },
-      {runsInApp:true}, class { setPadding(){} addSpacer(){} addText(){return {}} presentMedium(){previews++} },
-      class {}, {semiboldSystemFont(){}}, {name:()=>"Servers healthz",setWidget(){},complete(){}})
+  for (const setup of [true, false]) {
+    const runtime = createRuntime({
+      runsInApp: true, keychain,
+      queryParameters: setup ? { setup: "1", endpoint } : {},
+      Alert: class {
+        addTextField(_, value) { this.value = value }
+        addAction() {}
+        addCancelAction() {}
+        presentAlert() { return 0 }
+        textFieldValue() { return this.value }
+      },
+      request(req) {
+        requests.push(req.url)
+        assert.equal(req.onRedirect(), null)
+        return { body: fixture }
+      }
+    }, file)
+    await runtime.load("widget", file).run()
+    assert.equal(runtime.widget().family, "medium")
+    assert.equal(keychain.get("homelab.v1.url"), endpoint)
   }
-  assert.deepEqual(requests,[endpoint,endpoint])
-  assert.equal(previews,2)
+  assert.deepEqual(requests, [endpoint, endpoint])
+})
+
+test("cached snapshot belongs only to its configured endpoint", async () => {
+  const { fixtures } = require("../preview/fixtures")
+  const opts = fixtures(2)
+  opts.keychain.set("homelab.v1.url", "https://other.invalid/v1/homelab")
+  assert.match((await runWidget(file, opts)).html, /Comprueba Tailscale/)
 })

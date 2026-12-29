@@ -239,6 +239,7 @@ function createRuntime(opts = {}, file = "Mock.js") {
   // Cached round flag PNGs (Documents/Flags/ES.png) are served from the repo's assets/flags/
   const flagFile = (p) => { const m = /\/Flags\/([A-Z]{2})\.png$/.exec(p); const f = m && path.join(root, 'assets', 'flags', `${m[1]}.png`); return f && !process.env.NOFLAGS && fs.existsSync(f) ? f : null }
   const makeFM = () => ({
+    libraryDirectory: () => '/mock/Library',
     documentsDirectory: () => '/mock/Documents',
     joinPath: (a, b) => `${a}/${b}`,
     remove: p => { delete store[p] },
@@ -300,8 +301,9 @@ function createRuntime(opts = {}, file = "Mock.js") {
       }
     },
     Device: { isUsingDarkAppearance: () => theme === 'dark' },
-    config: { runsInWidget: true, widgetFamily: family },
-    args: { widgetParameter },
+    config: { runsInWidget: !opts.runsInApp, runsInApp: !!opts.runsInApp, widgetFamily: family },
+    args: { widgetParameter, queryParameters: opts.queryParameters },
+    Alert: opts.Alert,
     Script: { setWidget: (w) => { captured = w }, complete: () => {}, name: () => path.basename(file) },
     console: opts.console || console,
   }

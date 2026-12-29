@@ -3,6 +3,7 @@
 // icon-color: deep-blue; icon-glyph: server;
 
 const key = "homelab.v1.url"
+const { secret } = importModule("Settings")
 const fm = FileManager.local()
 const cache = fm.joinPath(fm.libraryDirectory(), "homelab-v1.json")
 const states = { ok: "OK", warn: "Aviso", down: "Caído", unknown: "?" }
@@ -32,28 +33,29 @@ function validURL(url) {
 }
 
 async function load(url) {
-  let previous
+  const snapshots = importModule("Cache").jsonFile(cache, saved => {
+    if (saved.url !== url) return null
+    return { time: Date.parse(saved.data.at), value: validate(saved.data) }
+  }, record => ({ url, data: record.value }))
   try {
-    const saved = JSON.parse(fm.readString(cache))
-    if (saved.url === url) previous = validate(saved.data)
-  } catch {}
-  try {
-    const request = new Request(url)
-    request.timeoutInterval = 5
-    request.onRedirect = () => null
-    const body = await request.loadJSON()
-    if (request.response.statusCode !== 200) throw Error("HTTP")
-    const data = validate(body)
-    if (previous && previous.at > data.at) throw Error("Muestra anterior")
-    try { fm.writeString(cache, JSON.stringify({ url, data })) } catch {}
-    return { data, offline: false }
+    const result = await snapshots.get(0, async previous => {
+      const request = new Request(url)
+      request.timeoutInterval = 5
+      request.onRedirect = () => null
+      const body = await request.loadJSON()
+      if (request.response.statusCode !== 200) throw Error("HTTP")
+      const data = validate(body)
+      if (previous && previous.at > data.at) throw Error("Muestra anterior")
+      return data
+    })
+    return { data: result.value, offline: result.offline }
   } catch {
-    return { data: previous, offline: true }
+    return { offline: true }
   }
 }
 
 async function main() {
-  const saved = Keychain.contains(key) ? Keychain.get(key) : ""
+  const saved = secret.get(key) || ""
   const query = typeof args !== "undefined" ? args.queryParameters || {} : {}
   const setup = query.setup === "1"
   let url = validURL(saved) ? saved : ""
@@ -67,7 +69,7 @@ async function main() {
     if (await prompt.presentAlert() < 0) return
     url = prompt.textFieldValue(0).trim()
   }
-  if (validURL(url) && url !== saved) Keychain.set(key, url)
+  if (validURL(url) && url !== saved) secret.set(key, url)
   const widget = new ListWidget()
   widget.backgroundColor = new Color("#101B29")
   widget.setPadding(10, 12, 10, 12)

@@ -9,6 +9,8 @@
  * It stores the locations data in Scriptable's documents folder: iCloud when Scriptable
  * is set up with iCloud (so it's shared across devices), otherwise local storage.
  */
+const log = importModule('Logger').logger('Countries')
+const { color } = importModule('Theme')
 const countryEmojis = importModule('CountryEmojis')
 const { setWidgetBackground } = importModule('SetWidgetBackground')
 const flagColors = importModule('CountryColors') // dominant flag colors per ISO code
@@ -70,7 +72,7 @@ function queuePending(latitude, longitude, ts) {
   if (known) return false
   pending.push({ latitude, longitude, date: ts })
   ifm.writeString(pathPending, JSON.stringify(pending))
-  console.log(`Queued pending location (${pending.length} pending)`)
+  log.info(`Queued pending location (${pending.length} pending)`)
   return true
 }
 
@@ -87,7 +89,7 @@ async function resolvePending() {
       resolved.push(await reverseToEntry(p.latitude, p.longitude, p.date))
       done++
     } catch (e) {
-      console.warn(`Pending reverse failed, will retry later: ${e}`)
+      log.warn(`Pending reverse failed, will retry later: ${e}`)
       break
     }
   }
@@ -95,7 +97,7 @@ async function resolvePending() {
     try {
       ifm.writeString(pathPending, JSON.stringify(pending.slice(done)))
     } catch (e) {
-      console.warn(`Could not update the pending queue: ${e}`)
+      log.warn(`Could not update the pending queue: ${e}`)
     }
   }
   return resolved
@@ -395,7 +397,7 @@ const pathLog = lfm.joinPath(ldir, 'countries-widget.log')
 const sleep = (ms) => new Promise(r => setTimeout(r, ms))
 
 function logProblem(phase, e) {
-  console.warn(`[${phase}] ${e}`)
+  log.warn(`[${phase}] ${e}`)
   try {
     const old = lfm.fileExists(pathLog) ? lfm.readString(pathLog).split('\n').filter(Boolean) : []
     old.push(`${new Date().toISOString()} ${phase}: ${e}`)
@@ -509,12 +511,8 @@ Script.complete();
 async function createWidget() {
   
     /* Widget variables */
-  const lightThemeTextColor = Color.darkGray()
-  const darkThemeTextColor = Color.white()
-  const themeTextColor = Color.dynamic(lightThemeTextColor, darkThemeTextColor)
-  const lightThemeLogoColor = Color.yellow()
-  const darkThemeLogoColor = Color.orange()
-  const themeLogoColor = Color.dynamic(lightThemeLogoColor, darkThemeLogoColor)
+  const themeTextColor = color("#555555", "#FFFFFF")
+  const themeLogoColor = color("#FFFF00", "#FF9500")
 
   let storedLocs = []
   let currentLoc = null
@@ -525,7 +523,7 @@ async function createWidget() {
   try {
     location = await Location.current()
   } catch (error) {
-    console.warn(`Error trying to get GPS location: ${error}`)
+    log.warn(`Error trying to get GPS location: ${error}`)
   }
 
   // 2. Resolve the country. If that fails but we have coordinates, queue them
@@ -534,11 +532,11 @@ async function createWidget() {
     try {
       currentLoc = await reverseToEntry(location.latitude, location.longitude, date)
     } catch (error) {
-      console.warn(`Reverse geocode failed, queueing location: ${error}`)
+      log.warn(`Reverse geocode failed, queueing location: ${error}`)
       try {
         queuePending(location.latitude, location.longitude, date)
       } catch (e) {
-        console.warn(`Could not queue pending location: ${e}`)
+        log.warn(`Could not queue pending location: ${e}`)
       }
     }
   }
@@ -564,10 +562,10 @@ async function createWidget() {
         const sync = importModule('CountriesAYearSync')
         const res = await sync.pushToRelay()
         if (res && res.ok === false && res.reason !== 'not-configured') {
-          console.warn(`Relay push failed: ${res.reason ?? res.status}`)
+          log.warn(`Relay push failed: ${res.reason ?? res.status}`)
         }
       } catch (e) {
-        console.warn(`Relay sync failed: ${e}`)
+        log.warn(`Relay sync failed: ${e}`)
       }
     }
   } catch (e) {

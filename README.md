@@ -147,7 +147,14 @@ Regenerate the standalone test with `sh tests/build-device.sh` after engine or t
 ## Shared widget helpers
 
 Install the six helpers together through Sync. Import by base name in Scriptable.
-Existing widgets keep their current implementations. For example, with a token
+Install the helpers before running updated widgets. Shopping list requires
+HomeAssistant, Settings, Cache and Theme. Servers healthz requires Settings
+and Cache. Countries a year uses Logger and Theme and keeps its own iCloud
+recovery logic. Notifications is optional. Homelab alerts remain in Echobell.
+The service widgets use Cache.jsonFile(path, decode, encode) to preserve
+existing local files. Decode returns { time, value } and encode reverses it.
+
+For example, with a token
 already stored under the existing Keychain name `haos`:
 
 ```js
@@ -185,7 +192,7 @@ Script.complete()
   warn and error. Bearer values are masked. Keep sensitive data out of logs.
 - `Theme.color(lightHex, darkHex)` creates an adaptive color. The palette
   includes text, background and accent. See [local simulation](preview/README.md).
- 
+
 ## Homelab para iOS
 
 Actualiza `Servers healthz` con Sync y ejecútalo

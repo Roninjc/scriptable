@@ -9,6 +9,8 @@
  */
 const { setWidgetBackground } = importModule('SetWidgetBackground')
 
+const ha = importModule("HomeAssistant").client("https://haos.milkyhome.eu")
+const { color } = importModule("Theme")
 const localFm = FileManager.local()
 const localDocsDir = localFm.documentsDirectory()
 const localShoppinglistFilePath = localFm.joinPath(localDocsDir, "local-shoppinglist.json")
@@ -22,12 +24,10 @@ if (!config.runsInWidget) {
 Script.setWidget(widget);
 Script.complete();
 
-async function createWidget(items) {
+async function createWidget() {
   
     /* Color variables */
-    const lightTextColor = Color.white()
-    const darkTextColor = Color.darkGray()
-    const theme = Color.dynamic(lightTextColor, darkTextColor);
+    const theme = color("#FFFFFF", "#555555")
 
     /* Get data from API */
     const { list, offline } = await getShoppinglist()
@@ -61,6 +61,7 @@ async function createWidget(items) {
     bodyStack.layoutVertically()
     bodyStack.setPadding(0, 10, 0, 0)
 
+    if (offline && !list.lastChanged) bodyStack.addText("Sin datos disponibles")
     list.items.forEach((item, index) => {
       if ((offline && index < 3) || (!offline && index < 8)) {
         const lisItem = bodyStack.addText(`- ${item}`);
@@ -71,7 +72,7 @@ async function createWidget(items) {
       }
     })
     
-    if (offline) {
+    if (offline && list.lastChanged) {
       mainStack.addSpacer(5)
       const now = new Date()
       const lastDate = new Date(list.lastChanged)
@@ -86,7 +87,7 @@ async function createWidget(items) {
       lastChangedText.centerAlignText()
       lastChangedText.lineLimit = 2
       lastChangedText.font = Font.footnote()
-      lastChangedText.textColor = Color.dynamic(new Color('#4d3317', 1), Color.orange())
+      lastChangedText.textColor = color("#4d3317", "#FF9500")
       lastChangedText.shadowRadius = 2
       lastChangedText.shadowColor = Color.dynamic(Color.lightGray(), Color.darkGray())
       lastChangedStack.addSpacer()
@@ -98,48 +99,23 @@ async function createWidget(items) {
     return widget;
 }
 
-async function getRemoteShoppinglist() {
-  const list = {
-    "items": [],
-    "lastChanged": null
-  }
-
-  try {
-    const req = new Request("https://haos.milkyhome.eu/api/states/sensor.shopping_list_items")
-    req.headers = { "Authorization": Keychain.get("haos"), "content-type": "application/json" }
-    req.timeoutInterval = 5
-    const json = await req.loadJSON()
-    list.items = json?.attributes?.items
-    list.lastChanged = json?.last_updated
-  } catch (error) {
-    console.warn(`getRemoteShoppinglist failed - ${error}!`)
+async function getShoppinglist() {
+  function validate(list) {
+    if (!Array.isArray(list.items) || !Number.isFinite(Date.parse(list.lastChanged))) {
+      throw Error("Invalid shopping list")
+    }
     return list
   }
-
-  return list
-}
-
-async function getLocalShoppingList() {
-  if (localFm.fileExists(localShoppinglistFilePath)) {
-    return JSON.parse(localFm.readString(localShoppinglistFilePath))
-  } else {
-    console.warn(`Unable to find ${localShoppinglistFilePath} locally.`)
-    return null
+  const cache = importModule("Cache").jsonFile(localShoppinglistFilePath,
+    list => ({ time: Date.parse(list.lastChanged), value: validate(list) }),
+    record => record.value)
+  try {
+    const result = await cache.get(0, async () => {
+      const state = await ha.state("sensor.shopping_list_items")
+      return validate({ items: state.attributes.items, lastChanged: state.last_updated })
+    })
+    return { list: result.value, offline: result.offline }
+  } catch {
+    return { list: { items: [] }, offline: true }
   }
-}
-
-async function getShoppinglist() {
-  const localList = await getLocalShoppingList()
-  const remoteList = await getRemoteShoppinglist()
-
-  if (localList && (localList?.lastChanged === remoteList?.lastChanged)) {
-    return {list: localList, offline: false}
-  } else if (localList && !remoteList?.lastChanged) {
-    return {list: localList, offline: true}
-  } else if (remoteList?.lastChanged && remoteList?.lastChanged != localList.lastChanged) {
-    const listToStore = JSON.stringify(remoteList)
-    localFm.writeString(localShoppinglistFilePath, listToStore)
-  }
-
-  return {list: remoteList, offline: false}
 }
