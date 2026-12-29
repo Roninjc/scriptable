@@ -1,153 +1,111 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-green; icon-glyph: server;
-/**
- * Servers healthz widget
- * 
- * This widget checks the health status of predefined servers and displays their status.
- * A list of servers needs to be defined in a separate file (ServersList.js) with this format: 
- * [
- *   {
- *     url: 'https://example.com',
- *     title: 'Example Server',
- *     status: null
- *   }
- * ]
- */
+// icon-color: deep-blue; icon-glyph: server;
 
-const { setWidgetBackground } = importModule('SetWidgetBackground')
+const key = "homelab.v1.url"
+const fm = FileManager.local()
+const cache = fm.joinPath(fm.libraryDirectory(), "homelab-v1.json")
+const states = { ok: "OK", warn: "Aviso", down: "Caído", unknown: "?" }
 
-let servers = []
-try {
-  servers = importModule('ServersList')
-} catch (e) {
-  if (config.runsInApp) {
-    const alert = new Alert()
-    alert.title = "Servers List Missing"
-    alert.message = "Do you want to create a servers list?"
-    alert.addAction("Yes")
-    alert.addCancelAction("No")
-    const response = await alert.present()
-    if (response === 0) {
-      const fm = (() => {
-        try {
-          const m = FileManager.iCloud()
-          m.documentsDirectory() // iCloud() never throws on its own; the check runs on first use
-          return m
-        } catch (e) {
-          return FileManager.local()
-        }
-      })()
-      const cloudDocsDir = fm.documentsDirectory()
-      const serversListFilePath = fm.joinPath(cloudDocsDir, "ServersList.js")
-      let initialServersList = []
-      while (true) {
-        const prompt = new Alert()
-        prompt.title = "Add Server"
-        prompt.message = "Enter the server name and public URL."
-        prompt.addTextField("Server Name", "")
-        prompt.addTextField("https://...", "")
-        prompt.addAction("Add Another")
-        prompt.addAction("Done")
-        const response = await prompt.present()
-        const title = prompt.textFieldValue(0)
-        const url = prompt.textFieldValue(1)
-        if (url && title) {
-          initialServersList.push({ url, title, status: null })
-        }
-        if (response === 1) break
-      }
-      const initialList = `module.exports = ${JSON.stringify(initialServersList, null, 2)}`
-      fm.writeString(serversListFilePath, initialList)
-      servers = importModule('ServersList')
-    } else {
-      return
+function validate(data) {
+  const time = Date.parse(data.at)
+  if (data.version !== 1 || !Number.isFinite(time) || time > Date.now() ||
+      new Date(time).toISOString() !== data.at) throw Error("Fecha o versión")
+  if (!data.pve || !data.pve02 || !data.services) throw Error("Resumen incompleto")
+  const clean = { version: 1, at: data.at }
+  for (const id of ["pve", "pve02", "pi", "services", "apps", "agent", "nginx"]) {
+    const row = data[id] ?? { status: "unknown" }
+    if (!Object.keys(states).includes(row.status)) throw Error("Estado")
+    clean[id] = { status: row.status }
+    for (const metric of ["cpu", "ram", "disk"]) {
+      const n = row[metric]
+      if (n == null) continue
+      if (!Number.isFinite(n) || n < 0 || n > 100) throw Error("Métrica")
+      clean[id][metric] = Math.round(n)
     }
+  }
+  return clean
+}
+
+function validURL(url) {
+  return new RegExp("^https://[a-z0-9.-]+(?::[0-9]+)?/v1/homelab$", "i").test(url)
+}
+
+async function load(url) {
+  let previous
+  try {
+    const saved = JSON.parse(fm.readString(cache))
+    if (saved.url === url) previous = validate(saved.data)
+  } catch {}
+  try {
+    const request = new Request(url)
+    request.timeoutInterval = 5
+    request.onRedirect = () => null
+    const body = await request.loadJSON()
+    if (request.response.statusCode !== 200) throw Error("HTTP")
+    const data = validate(body)
+    if (previous && previous.at > data.at) throw Error("Muestra anterior")
+    try { fm.writeString(cache, JSON.stringify({ url, data })) } catch {}
+    return { data, offline: false }
+  } catch {
+    return { data: previous, offline: true }
   }
 }
 
-const serversData = { servers, lastUpdate: null }
-
-const theme = {
-  textColorOnline: Color.green(),
-  textColorOffline: Color.red(),
-  textColorNoConnection: Color.gray(),
-  textColorDefault: Color.dynamic(Color.black(), Color.white())
-}
-
-let widget = await createWidget();
-
-if (!config.runsInWidget) {
-    await widget.presentLarge();
-}
-
-Script.setWidget(widget);
-Script.complete();
-  
-async function createWidget() {
+async function main() {
+  const saved = Keychain.contains(key) ? Keychain.get(key) : ""
+  const query = typeof args !== "undefined" ? args.queryParameters || {} : {}
+  const setup = query.setup === "1"
+  let url = validURL(saved) ? saved : ""
+  if (config.runsInApp && (!validURL(url) || setup)) {
+    const prompt = new Alert()
+    prompt.title = "Homelab"
+    prompt.message = "URL privada HTTPS terminada en /v1/homelab"
+    prompt.addTextField("URL", setup && validURL(query.endpoint) ? query.endpoint : url)
+    prompt.addAction("Guardar")
+    prompt.addCancelAction("Cancelar")
+    if (await prompt.presentAlert() < 0) return
+    url = prompt.textFieldValue(0).trim()
+  }
+  if (validURL(url) && url !== saved) Keychain.set(key, url)
   const widget = new ListWidget()
-  const serversStack = widget.addStack()
-  serversStack.layoutVertically()
-  const { servers } = serversData
-
-  await Promise.all(servers.map(async (server) => {
-    try {
-      const req = new Request(server.url)
-      req.timeoutInterval = 5
-      await req.load()
-      const { statusCode } = req.response
-      server.status = statusCode
-    } catch (e) {
-      console.log(`Error fetching ${server.title}: ${e}`)
-    }
-  }))
-  
-  for (const server of servers) {
-    const { status } = server
-    let textColor, icon, notification = null
-    
-    if (status >= 200 && status < 300) {
-      textColor = theme.textColorOnline
-      icon = '🟢'
-    } else if (status >= 400 && status < 600) {
-      textColor = theme.textColorOffline
-      icon = '🔴'
-      notification = true
-    } else if (status === null) {
-      textColor = theme.textColorNoConnection
-      icon = '⚪️'
-    } else {
-      textColor = theme.textColorDefault
-      icon = `${status} ⚫️`
-    }
-
-    const serverInfo = serversStack.addStack()
-    serverInfo.layoutHorizontally()
-    const serverName = serverInfo.addText(server.title)
-    serverName.lineLimit = 1
-    serverName.textColor = textColor
-    serverInfo.addSpacer()
-    serverInfo.addText(icon).textColor = textColor
-    
-    if (notification) {
-      const not = new Notification()
-      not.title = `Server ${server.title} is down`
-      not.body = `Status: ${status}`
-      not.threadIdentifier = `server-healthz-${server.title}`
-      not.sound = 'piano_error'
-
-      const previousNotifications = await Notification.allDelivered()
-      const sameThreadNotifications = previousNotifications.some(n => n.threadIdentifier === not.threadIdentifier)
-
-      if (!sameThreadNotifications) {
-        await not.schedule()
-      }
+  widget.backgroundColor = new Color("#101B29")
+  widget.setPadding(10, 12, 10, 12)
+  widget.refreshAfterDate = new Date(Date.now() + 300000)
+  function line(label, color = "#E8EFF7", size = 12) {
+    const text = widget.addText(label)
+    text.font = Font.semiboldSystemFont(size)
+    text.textColor = new Color(color)
+    text.lineLimit = 1
+    text.minimumScaleFactor = 0.65
+  }
+  const small = config.widgetFamily === "small"
+  const { data, offline } = validURL(url) ? await load(url) : {}
+  line("Homelab", "#8ACBFF", 15)
+  if (!data) {
+    widget.url = "scriptable:///run?scriptName=" + encodeURIComponent(Script.name()) + "&setup=1"
+    line(offline ? "Sin datos disponibles" : "Configura la URL en Scriptable")
+    if (offline) line("Comprueba Tailscale", "#FFBE61")
+  } else {
+    const age = Math.floor((Date.now() - Date.parse(data.at)) / 60000)
+    const old = age >= 12 || offline
+    line((offline ? "Caché · " : age >= 12 ? "Antiguo · " : "") +
+      (age < 60 ? age + " min" : Math.floor(age / 60) + " h"), old ? "#FFBE61" : "#ABC2DB")
+    widget.addSpacer(4)
+    const labels = { pve: "pve", pve02: "pve02", pi: "Raspberry Pi", services: "Servicios" }
+    if (config.widgetFamily === "large") Object.assign(labels, { apps: "apps", agent: "milky-agent", nginx: "nginx-lxc" })
+    for (const [id, label] of Object.entries(labels)) {
+      const row = data[id]
+      const details = small ? [] : ["cpu", "ram", "disk"].filter(k => row[k] != null)
+        .map(k => k.toUpperCase() + " " + row[k] + "%")
+      const color = { ok: "#79E5BB", warn: "#FFBE61", down: "#FF8989", unknown: "#ABC2DB" }
+      line([label, states[row.status], ...details].join("  "), old ? "#ABC2DB" : color[row.status])
+      widget.addSpacer(2)
     }
   }
-  
-  serversData.lastUpdate = new Date()
-  
-  await setWidgetBackground(widget)
-
-  return widget;
+  Script.setWidget(widget)
+  if (config.runsInApp) await widget.presentMedium()
 }
+
+await main()
+Script.complete()

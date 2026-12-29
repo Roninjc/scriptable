@@ -43,7 +43,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 
 | Widget | What it does |
 | --- | --- |
-| **Servers healthz** | Checks a list of servers (`ServersList.js`, device-only) and shows each one's status with a colour-coded icon. Loads all servers in parallel with a short request timeout so a slow/timing-out server never blocks rendering on the Home Screen, and can send a notification when a server is down. |
+| **Servers healthz** | Displays Homelab status and metrics from a private HTTPS endpoint. Keeps the last sample offline. No notifications. |
 | **Shopping list** | Fetches the shopping list from Home Assistant and displays it; falls back to the last stored list with an offline indicator when there's no connection. |
 | **Countries a year** | Tracks the countries you've visited during the current year (stored in iCloud so it's shared across devices) and draws them as a calendar ring: each arc sits where those days really were, tinted with the country's flag color, with round flag badges, month ticks and a marker for today. |
 
@@ -185,3 +185,18 @@ Script.complete()
   warn and error. Bearer values are masked. Keep sensitive data out of logs.
 - `Theme.color(lightHex, darkHex)` creates an adaptive color. The palette
   includes text, background and accent. See [local simulation](preview/README.md).
+ 
+## Homelab para iOS
+
+Actualiza `Servers healthz` con Sync y ejecútalo
+en la app para guardar la URL HTTPS privada en Keychain. Las siguientes
+ejecuciones abren la vista previa. Para cambiar la URL, abre
+`scriptable:///run?scriptName=Servers%20healthz&setup=1` en el iPhone. Añade el widget
+pequeño para estados, mediano para métricas de nodos o grande para incluir
+invitados. El widget existente conserva su nombre y deja de leer ServersList.
+Homelab no genera notificaciones. Echobell sigue a cargo de las alertas.
+
+El widget solicita refresco cada cinco minutos, sujeto a iOS. A partir de
+12 minutos marca la muestra como antigua. Si falla la lectura o retrocede
+la fecha, muestra la caché con su antigüedad. Probar con
+`node --test tests/homelab.test.js`.
