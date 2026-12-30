@@ -18,6 +18,26 @@ async function dialog(title, message, choices = []) {
   return choices.length ? alert.presentSheet() : alert.presentAlert()
 }
 
+async function chooseGradient() {
+  const backgrounds = importModule("SetWidgetBackground")
+  const current = backgrounds.defaultGradient()
+  const titles = backgrounds.names.map(name => name[0].toUpperCase() + name.slice(1))
+  const index = await dialog("Degradado predeterminado",
+    "Se usa sin parámetro y cuando falta la foto. Elige uno para previsualizarlo.",
+    titles.map((title,i) => title + (backgrounds.names[i] === current ? " ✓" : "")))
+  const name = backgrounds.names[index]
+  if (!name) return
+  const sample = new ListWidget()
+  await backgrounds.setWidgetBackground(sample, "gradient:" + name)
+  const title = sample.addText(titles[index])
+  title.font = Font.lightSystemFont(32)
+  title.textColor = Color.white()
+  sample.addText("gradient:" + name).textColor = Color.white()
+  await sample.presentMedium()
+  if (await dialog(titles[index], "¿Usar este degradado en todos los widgets sin parámetro?", ["Guardar"]) === 0)
+    backgrounds.saveGradient(name)
+}
+
 function scriptStorage() {
   let fm
   try {
@@ -104,7 +124,8 @@ async function main() {
           ["Configurar Home Status", "Home Status", "&setup=1"]
         ]
         const j = await dialog(menu[i], "Homelab usa una URL privada HTTPS terminada en /v1/homelab.",
-          actions.map(([label]) => label))
+          [...actions.map(([label]) => label), "Degradado predeterminado"])
+        if (j === actions.length) await chooseGradient()
         if (actions[j]) {
           const [, name, query] = actions[j]
           if (await launch(name, query)) return

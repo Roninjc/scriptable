@@ -2,21 +2,6 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: blue; icon-glyph: cog;
 
-/**
- * Function to be called from a widget script to set widget background based on widget parameter
- * or fallback to default background color
- *
- * The widget parameter can be:
- * - a folder name inside Scriptable/Backgrounds/[small|medium|large]/[top/middle/bottom]/[left|right]/ to set an image as background depending on widget size (gotten by the script) and screen vertical and horizontal position (gotten from the widget parameter), so parameter should be something like: "top/left", "middle/right", "bottom/left", etc.
- * - a color name or hex code to set a solid background color
- * - nothing, to fallback to a default background color
- *
- * Image backgrounds are resolved entirely through the BackgroundConfig helper
- * (active key from defbg.txt, then the registry's defaultKey) — file locations
- * live only there. This module must NEVER break a widget: without the helper
- * (or on any failure) it simply degrades to the color/theme fallbacks below.
- */
-
 let bgConf = null
 try {
   bgConf = importModule('BackgroundConfig')
@@ -37,64 +22,68 @@ const resolveActiveKey = async () => {
   }
 }
 
-module.exports.setWidgetBackground = async (widget) => {
-  if (!widget) {
-    console.warn('No widget received')
-    return
-  }
-
-    /* Set vars */
-  const themeBackgroundColor = Color.dynamic(Color.white(), Color.darkGray());
-
-    /* Get widget args */
-  const widgetInputRAW = args.widgetParameter;
-  const widgetSize = config.widgetFamily;
-  let widgetInput = null;
-
-    /* Validate widget input */
-  try {
-    if (!widgetInputRAW) {
-      throw new Error('Nothing set as widget parameter.')
-    }
-    widgetInput = widgetInputRAW.toString();
-    if (!widgetInput) {
-      throw new Error(`Received empty string, fallback param "${widgetInput}".`)
-    }
-  } catch(e) {
-    console.warn(`[WIDGETBACKGROUND] Error reading param: ${e}`);
-  }
-
-    /* Load background image, if everything needed is known */
-  const activeKey = await resolveActiveKey()
-  let imgFromFile = null
-  if (activeKey && widgetSize && widgetInput) {
-    const imgName = Device.isUsingDarkAppearance() ? `${activeKey}-dark.jpg` : `${activeKey}-light.jpg`
-    const bgImgPath = bgConf.fm.joinPath(bgConf.backgroundsRoot, `${widgetSize}/${widgetInput}/${imgName}`)
-    try {
-      await bgConf.fm.downloadFileFromiCloud(bgImgPath)
-      imgFromFile = bgConf.fm.readImage(bgImgPath);
-    } catch(e) {
-      console.warn(`[WIDGETBACKGROUND] Error downloading image from iCloud: ${e}`)
-    }
-  }
-
-  if (imgFromFile) {
-    try {
-      widget.backgroundImage = imgFromFile
-    } catch (error) {
-      console.warn(`[WIDGETBACKGROUND] Set background image - ${error} - ${imgFromFile}`)
-    }
-  } else if (widgetInput) {
-    try {
-      widget.backgroundColor = new Color(`${widgetInput}`);
-    } catch (error) {
-      console.warn(`[WIDGETBACKGROUND] Set background color - ${error}`)
-    }
-  } else {
-    try {
-      widget.backgroundColor = themeBackgroundColor
-    } catch (error) {
-      console.warn(`[WIDGETBACKGROUND] Set fallback background color - ${error}`)
-    }
-  }
+// Each stop contains its light and dark appearance.
+const gradients = {
+  sky: [["244B60","0C1E2C"],["506F85","1E4252"],["996D64","694F69"]],
+  ocean: [["113F67","061B36"],["086A77","083F51"],["228476","0B5E56"]],
+  sunset: [["582E61","281635"],["97405C","602343"],["BC602D","883C28"]],
+  midnight: [["162958","070D21"],["423C83","21194C"],["695396","45316C"]]
 }
+const names = Object.keys(gradients)
+const preference = "widgets.defaultGradient"
+function defaultGradient() {
+  try {
+    const value = Keychain.contains(preference) && Keychain.get(preference)
+    if (names.includes(value)) return value
+  } catch (_) {}
+  return "sky"
+}
+function saveGradient(name) {
+  if (!names.includes(name)) throw Error("Unknown gradient")
+  Keychain.set(preference, name)
+}
+function applyGradient(widget, name) {
+  const gradient = new LinearGradient()
+  gradient.startPoint = new Point(0, 0)
+  gradient.endPoint = new Point(1, 1)
+  gradient.locations = [0, 0.62, 1]
+  gradient.colors = gradients[name].map(([light,dark]) =>
+    Color.dynamic(new Color("#" + light), new Color("#" + dark)))
+  widget.backgroundGradient = gradient
+  return "gradient"
+}
+
+async function setWidgetBackground(widget, parameter = args.widgetParameter) {
+  if (!widget) return
+  const input = String(parameter || "").trim().toLowerCase()
+  if (/^(top|middle|bottom)(\/(left|right))?$/.test(input) && config.widgetFamily) {
+    const key = await resolveActiveKey()
+    if (key) {
+      try {
+        const mode = Device.isUsingDarkAppearance() ? "dark" : "light"
+        const {fm, backgroundsRoot} = bgConf
+        const path = fm.joinPath(backgroundsRoot, config.widgetFamily + "/" + input + "/" + key + "-" + mode + ".jpg")
+        if (fm.fileExists(path)) {
+          if (fm.isFileStoredIniCloud(path)) await fm.downloadFileFromiCloud(path)
+          const image = fm.readImage(path)
+          if (image) {
+            widget.backgroundImage = image
+            return "image"
+          }
+        }
+      } catch (_) { /* Missing or evicted crop. Use the user's gradient. */ }
+    }
+  }
+  if (/^#?([a-f0-9]{3}|[a-f0-9]{6})$/.test(input)) {
+    widget.backgroundColor = new Color(input)
+    return "color"
+  }
+  if (["black","white","gray","red","green","blue","orange","yellow","purple","pink","brown","cyan","magenta","clear"].includes(input)
+      && typeof Color[input] === "function") {
+    widget.backgroundColor = Color[input]()
+    return "color"
+  }
+  const selected = names.find(name => input === "gradient:" + name)
+  return applyGradient(widget, selected || defaultGradient())
+}
+module.exports = { setWidgetBackground, names, defaultGradient, saveGradient }

@@ -76,3 +76,11 @@ test("no borra directorios", async () => {
   assert.match(failed.text,/Operación fallida/)
   assert.equal(failed.store[servers],"SECRETO")
 })
+
+test("la vista previa cambia el degradado solo tras confirmar", async () => {
+  for (const [answer,title] of [[-1,"Sky"],[0,"Sunset"]]) {
+    const {text} = await run([2,5,2,answer,2,5,-1,-1])
+    assert.match(text,/¿Usar este degradado/)
+    assert.equal(text.split(title+" ✓").length-1,answer === 0 ? 1 : 2)
+  }
+})

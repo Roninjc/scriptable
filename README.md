@@ -60,7 +60,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 | Helper | What it does |
 | --- | --- |
 | **Git** | Sync engine and shared helpers including `computeHash`, `loadFmJSON`, `errorAlert`, `fetchGitHubFile`, `fetchGitHubJSON`. |
-| **SetWidgetBackground** | Sets a widget's background from its widget parameter (a `Backgrounds/…` image path or a colour), falling back to a default colour. |
+| **SetWidgetBackground** | Sets a widget's background from its widget parameter (a `Backgrounds/…` image path or a colour), falling back to the gradient selected in Scriptable Manager. |
 | **CountryColors** | Dominant flag colors per ISO code (extracted from the flag emojis), used to tint each country in *Countries a year*. |
 | **CountryFlags** | Loads the round flag icons cached in `Documents/Flags/`, downloading missing ones from `assets/flags/` with the Keychain GitHub token. |
 | **CountryEmojis** | Country name → ISO code → flag emoji lookup table, used by *Countries a year*. |
@@ -144,7 +144,7 @@ Regenerate the standalone test with `sh tests/build-device.sh` after engine or t
 ## Shared widget helpers
 
 Install the six helpers together through Sync. Import by base name in Scriptable.
-Install the helpers before running updated widgets. Servers healthz requires Settings
+Install the helpers before running updated widgets. Servers healthz requires SetWidgetBackground, Settings
 and Cache. Countries a year uses Logger and Theme and keeps its own iCloud
 recovery logic. Notifications is optional. Homelab alerts remain in Echobell.
 The service widgets use Cache.jsonFile(path, decode, encode) to preserve
@@ -242,3 +242,16 @@ Respeta el orden del ejemplo. Usa temperaturas en °C y humedad en %. La primera
 El widget consulta los estados en memoria y conserva solo el resumen en caché local. Solicita refresco cada 15 minutos, sujeto a iOS. Al tocarlo abre el panel `/dashboard-tablet`. El rojo indica atasco o entrada abierta al menos cinco minutos. El ámbar incluye datos incompletos, aperturas, batería baja y humedad inferior al 30 %. Sin conexión muestra la antigüedad de la copia. No sustituye las alarmas de Home Assistant.
 
 Ejecuta `node preview/home-status.js` y abre `preview/out/home-status.html` para comparar tamaños, temas y escenarios ficticios.
+
+### Fondos compartidos
+
+Actualiza primero **SetWidgetBackground** y **BackgroundConfig** con Sync. En **Scriptable Manager → Widgets y fondos → Degradado predeterminado**, elige una vista previa, ciérrala y pulsa **Guardar**. La preferencia se guarda en el llavero. Home Status, Servers healthz y Countries a year la aplican en su próxima actualización. La selección de fotos por modo de concentración sigue siendo independiente.
+
+| Parámetro de Scriptable | Fondo |
+| --- | --- |
+| Vacío o `gradient` | Degradado seleccionado. Inicialmente Sky, el original de Home Status. |
+| `gradient:sky`, `gradient:ocean`, `gradient:sunset`, `gradient:midnight` | Fija ese degradado solo para este widget. |
+| Posición | Foto activa para ese tamaño y apariencia. Si falta o falla la descarga, usa el degradado seleccionado. |
+| `#234567` | Color sólido. |
+
+Para los pequeños usa `top/left`, `middle/right` u otra combinación de fila y lado. Para los medianos usa `top`, `middle` o `bottom`. Para los grandes usa `top` o `middle`. Cada degradado tiene variantes clara y oscura. Ejecuta `node preview/gradients.js` para generar la comparativa en `preview/out/gradients.html`.

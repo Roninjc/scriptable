@@ -71,7 +71,7 @@ async function main() {
   }
   if (validURL(url) && url !== saved) secret.set(key, url)
   const widget = new ListWidget()
-  widget.backgroundColor = new Color("#101B29")
+  await importModule("SetWidgetBackground").setWidgetBackground(widget)
   widget.setPadding(10, 12, 10, 12)
   widget.refreshAfterDate = new Date(Date.now() + 300000)
   function line(label, color = "#E8EFF7", size = 12) {

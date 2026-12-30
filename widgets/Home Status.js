@@ -5,21 +5,10 @@
 const secret = importModule("Settings").secret
 const key = "home.status.entities"
 const cache = importModule("Cache").entry("home-status")
-const { color } = importModule("Theme")
 const small = config.widgetFamily === "small"
 const large = config.widgetFamily === "large"
 const widget = new ListWidget()
-if (args.widgetParameter) {
-  await importModule("SetWidgetBackground").setWidgetBackground(widget)
-}
-if (!args.widgetParameter || (!widget.backgroundImage && !widget.backgroundColor)) {
-  const sky = new LinearGradient()
-  sky.startPoint = new Point(0, 0)
-  sky.endPoint = new Point(1, 1)
-  sky.colors = [color("#244B60","#0C1E2C"), color("#506F85","#1E4252"), color("#996D64","#694F69")]
-  sky.locations = [0, 0.62, 1]
-  widget.backgroundGradient = sky
-}
+await importModule("SetWidgetBackground").setWidgetBackground(widget)
 const side = small ? 12 : 18
 widget.setPadding(small ? 12 : 14, side, small ? 12 : 14, side)
 widget.refreshAfterDate = new Date(Date.now() + 900000)

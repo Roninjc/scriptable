@@ -582,22 +582,22 @@ async function createWidget() {
 
   /* Create the widget */
   const widget = new ListWidget();
-  widget.textColor = themeTextColor;
+  const gradient = await setWidgetBackground(widget) === "gradient"
+  widget.textColor = gradient ? Color.white() : themeTextColor
   widget.setPadding(4, 4, 4, 4)
 
   if (msg) {
-    widget.addText(msg)
+    widget.addText(msg).textColor = widget.textColor
   } else {
     const data = { ...buildCountries(storedLocs), runs: buildRuns(storedLocs) }
     // Round flag icons for the badges. Missing ones are only fetched when we know we're online
     // (the reverse geocode above worked); otherwise the badge falls back to the cropped emoji.
     const flagImages = await flagsHelper.load(ifm, dir, data.byDays.slice(0, 5).map(c => c.iso), { download: !!currentLoc })
-    const img = drawRing(data, Device.isUsingDarkAppearance(), flagImages)
+    const img = drawRing(data, gradient || Device.isUsingDarkAppearance(), flagImages)
     const wimg = widget.addImage(img)
     wimg.centerAlignImage()
   }
 
-  await setWidgetBackground(widget)
 
     /* Done: Widget is now ready to be displayed */
   return widget;

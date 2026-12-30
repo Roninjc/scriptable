@@ -339,10 +339,6 @@ function createRuntime(opts = {}, file = "Mock.js") {
   const importModule = (name) => {
     if (loaded.has(name)) return loaded.get(name)
     if (Object.hasOwn(modules, name)) return modules[name]
-    if (name === 'SetWidgetBackground') {
-      // Real one reads Scriptable's iCloud backgrounds; preview uses the plain themed fallback.
-      return { setWidgetBackground: async (w) => { w.backgroundColor = Color.dynamic(Color.white(), Color.darkGray()) } }
-    }
     let p = path.join(root, 'helpers', `${name}.js`)
     if (!fs.existsSync(p)) p = path.join(root, 'preview', 'variants', `${name}.js`)
     // Helpers are synchronous modules; run as plain functions to get module.exports.

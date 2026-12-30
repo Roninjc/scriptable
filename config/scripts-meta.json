@@ -6,22 +6,22 @@
     "hash": "7e8be447"
   },
   "Countries a year": {
-    "version": "1.2.7",
+    "version": "1.3.0",
     "type": "widget",
-    "lastUpdated": "2026-12-29T22:49:54.998Z",
-    "hash": "4d58eb40"
+    "lastUpdated": "2026-12-30T21:51:54.735Z",
+    "hash": "-91a40d9"
   },
   "Servers healthz": {
-    "version": "1.2.2",
+    "version": "1.3.0",
     "type": "widget",
-    "lastUpdated": "2026-12-30T11:24:49.303Z",
-    "hash": "42622d98"
+    "lastUpdated": "2026-12-30T21:51:54.735Z",
+    "hash": "-6e415a15"
   },
   "SetWidgetBackground": {
-    "version": "1.0.9",
+    "version": "1.1.0",
     "type": "helper",
-    "lastUpdated": "2026-12-30T13:34:11.131Z",
-    "hash": "-591e31de"
+    "lastUpdated": "2026-12-30T21:51:54.735Z",
+    "hash": "770ffc28"
   },
   "Git": {
     "hash": "290533bc",
@@ -184,15 +184,15 @@
     "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "Scriptable Manager": {
-    "version": "1.2.0",
+    "version": "1.3.0",
     "type": "script",
-    "hash": "2022c422",
-    "lastUpdated": "2026-12-30T21:21:28.103Z"
+    "hash": "185aa2e5",
+    "lastUpdated": "2026-12-30T21:51:54.735Z"
   },
   "Home Status": {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "type": "widget",
-    "hash": "52070795",
-    "lastUpdated": "2026-12-30T21:37:47.353Z"
+    "hash": "-1e06b777",
+    "lastUpdated": "2026-12-30T21:51:54.735Z"
   }
 }
