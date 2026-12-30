@@ -9,8 +9,19 @@ const { color } = importModule("Theme")
 const small = config.widgetFamily === "small"
 const large = config.widgetFamily === "large"
 const widget = new ListWidget()
-await importModule("SetWidgetBackground").setWidgetBackground(widget)
-widget.setPadding(14, 14, 14, 14)
+if (args.widgetParameter) {
+  await importModule("SetWidgetBackground").setWidgetBackground(widget)
+}
+if (!args.widgetParameter || (!widget.backgroundImage && !widget.backgroundColor)) {
+  const sky = new LinearGradient()
+  sky.startPoint = new Point(0, 0)
+  sky.endPoint = new Point(1, 1)
+  sky.colors = [color("#244B60","#0C1E2C"), color("#506F85","#1E4252"), color("#996D64","#694F69")]
+  sky.locations = [0, 0.62, 1]
+  widget.backgroundGradient = sky
+}
+const side = small ? 12 : 18
+widget.setPadding(small ? 12 : 14, side, small ? 12 : 14, side)
 widget.refreshAfterDate = new Date(Date.now() + 900000)
 
 function parse(raw) {
@@ -66,17 +77,35 @@ async function snapshot(ids) {
   }
 }
 
-const ink = color("#152638","#F1F6FF")
-const muted = color("#516477","#C0CEDB")
-const green = color("#00775E","#65E4BC")
-const amber = color("#9C5200","#FFBE67")
-const red = color("#B62741","#FF8695")
+const ink = Color.white()
+const muted = new Color("#EBF4FF")
+const green = new Color("#ACFFDA")
+const amber = new Color("#FFDF98")
+const red = new Color("#FFD2D5")
+
+function symbol(row, name, tint) {
+  const image = row.addImage(SFSymbol.named(name).image)
+  image.imageSize = new Size(small ? 13 : 16, small ? 13 : 16)
+  image.tintColor = tint
+  row.addSpacer(small ? 3 : 6)
+}
+
+function divider(parent, width, height) {
+  const rule = parent.addStack()
+  rule.size = new Size(width, height)
+  rule.backgroundColor = new Color("#FFFFFF", 0.32)
+  rule.addSpacer()
+}
+
 function label(parent, value, size, tint = ink, bold = false) {
   const t = parent.addText(value)
   t.font = bold ? Font.boldSystemFont(size) : Font.mediumSystemFont(size)
   t.textColor = tint
   t.lineLimit = 1
   t.minimumScaleFactor = 0.75
+  t.shadowColor = new Color("#071927", 0.55)
+  t.shadowRadius = 2
+  return t
 }
 function pair(left, right, size, tint = muted) {
   const row = widget.addStack()
@@ -106,47 +135,69 @@ function draw(s, offline) {
   const lights = (s.lights.includes(null) ? "≥" : "") + count + (count === 1 ? " luz" : " luces")
   const lock = {locked:"Bloqueada",unlocked:"Sin bloquear",jammed:"Atascada"}[s.lock] || "Sin datos"
   const fmt = v => v == null ? "—" : String(Math.round(v * 10) / 10).replace(".",",")
-  const room = i => fmt(s.climate[i]) + "°  ·  " + fmt(s.climate[i+1]) + "%"
   const age = Math.max(0, Math.floor((Date.now() - s.at) / 60000))
   const time = age >= 60 ? Math.floor(age / 60) + " h" : age + " min"
   const status = offline ? "Copia · " + time : n ? n + (n === 1 ? " aviso" : " avisos") : "Todo bien"
-  pair(small ? "Casa" : "Home Status", status, small ? 14 : 17, tint)
+  const header = widget.addStack()
+  header.centerAlignContent()
+  label(header, "CASA", small ? 11 : 12, ink, true)
+  header.addSpacer()
+  const badge = header.addStack()
+  badge.backgroundColor = new Color(urgent && !offline ? "#76142A" : "#0B1D32", 0.65)
+  badge.cornerRadius = 12
+  badge.setPadding(4, 7, 4, 7)
+  label(badge, "● " + status, small ? 10 : 11, tint, true)
   widget.addSpacer()
-  if (small) {
-    label(widget, lock, 19, ink, true)
-    label(widget, lights, 13, muted)
-    widget.addSpacer()
-    label(widget, "Cocina  " + room(0), 12)
-  } else {
-    pair("Cerradura · " + lock, lights, 15)
-    widget.addSpacer()
-    const row = widget.addStack()
-    for (const [i, name] of [[0,"COCINA"],[2,"ENTRADA"]]) {
-      if (i) row.addSpacer()
-      const col = row.addStack()
-      col.layoutVertically()
-      label(col, name, 10, muted, true)
-      label(col, room(i), large ? 22 : 18, ink, true)
+
+  const rooms = widget.addStack()
+  rooms.centerAlignContent()
+  for (const i of small ? [0] : [0,2]) {
+    if (i) {
+      rooms.addSpacer()
+      divider(rooms, 1, 48)
+      rooms.addSpacer()
     }
+    const column = rooms.addStack()
+    column.layoutVertically()
+    const size = small ? 33 : large ? 44 : 38
+    const temp = label(column, fmt(s.climate[i]) + "°", size)
+    temp.font = Font.lightSystemFont(size)
+    label(column, (i ? "Entrada" : "Cocina") + " · " + fmt(s.climate[i+1]) + "%", 12, muted)
   }
+  widget.addSpacer()
+  divider(widget, 0, 1)
+  widget.addSpacer(6)
+  const footer = widget.addStack()
+  footer.centerAlignContent()
+  symbol(footer, s.lock === "locked" ? "lock.fill" : s.lock === "unlocked" ? "lock.open.fill" : "exclamationmark.triangle.fill",
+    s.lock === "locked" ? green : amber)
+  label(footer, lock, small ? 10 : 12, ink, true)
+  footer.addSpacer()
+  symbol(footer, "lightbulb.fill", count ? amber : muted)
+  label(footer, lights, small ? 10 : 12, ink, true)
+
   if (large) {
     const contact = v => v === "on" ? "Abierta" : v === "off" ? "Cerrada" : "Sin datos"
+    widget.addSpacer()
+    divider(widget, 0, 1)
     for (const [name,value] of [["Puerta de entrada",contact(s.door)],["Balcón",contact(s.balcony)],
-      ["Baterías bajas",String(low)],["Luces con datos",s.lights.filter(Boolean).length + " de " + s.lights.length]]) {
+      ["Baterías bajas",String(low)],["Luces encendidas",lights + " de " + s.lights.length]]) {
       widget.addSpacer()
       pair(name, value, 14)
     }
   }
-  widget.addSpacer()
-  const footer = offline ? "Sin conexión" : n ? warnings.slice(0,large ? 3 : 1).join(" · ") :
-    "Actualizado " + new Date(s.at).toTimeString().slice(0,5)
-  label(widget, "●  " + footer, small ? 11 : 13, tint, true)
+  if (offline || n || large) {
+    widget.addSpacer(large ? 14 : 4)
+    const note = offline ? "Sin conexión" : n ? warnings.slice(0,large ? 3 : 1).join(" · ") :
+      "Actualizado " + new Date(s.at).toTimeString().slice(0,5)
+    label(widget, note, small ? 10 : 12, tint, true).lineLimit = large ? 2 : 1
+  }
 }
 
 if (config.runsInApp && (args.queryParameters?.setup || !secret.get(key))) await setup()
 if (!secret.get(key)) {
   label(widget, "Home Status", 17, ink, true)
-  widget.addText("Configura el widget en Scriptable Manager")
+  label(widget, "Configura el widget en Scriptable Manager", 13).lineLimit = 3
 } else {
   let result
   try {
@@ -155,7 +206,7 @@ if (!secret.get(key)) {
     result = await cache.get(60000, () => snapshot(ids))
   } catch {}
   if (result) draw(result.value, result.offline)
-  else widget.addText("Home Assistant · Sin datos")
+  else label(widget, "Home Assistant · Sin datos", 14).lineLimit = 2
 }
 Script.setWidget(widget)
 if (config.runsInApp) await widget.presentMedium()

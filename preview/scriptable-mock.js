@@ -85,6 +85,22 @@ class Path {
   get svgD() { return this.d.join('') }
 }
 
+class LinearGradient {
+  toString() {
+    const dx = this.endPoint.x - this.startPoint.x
+    const dy = this.endPoint.y - this.startPoint.y
+    const stops = this.colors.map((c,i) => c.css + ' ' + this.locations[i]*100 + '%')
+    return 'linear-gradient(' + Math.atan2(dx,-dy)*180/Math.PI + 'deg,' + stops.join(',') + ')'
+  }
+}
+
+const symbols = {
+  'lock.fill': 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3M12 15v2',
+  'lock.open.fill': 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0M12 15v2',
+  'lightbulb.fill': 'M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z',
+  'exclamationmark.triangle.fill': 'M12 3L2 21H22ZM12 10v4M12 17v1'
+}
+
 class MockImage { constructor(svg, size) { this.svg = svg; this.size = size } }
 
 function makeDrawContext(Color) {
@@ -188,20 +204,20 @@ const col = (c, fb) => (c ? c.css : fb)
 
 function renderNode(n, parent) {
   const pdir = parent ? parent.dir : 'column'
-  const selfAlign = n.kind !== 'spacer' && pdir === 'column' && n.align ? `align-self:${FLEX_ALIGN[n.align]};` : ''
+  const selfAlign = ['text', 'image'].includes(n.kind) && pdir === 'column' && n.align ? `align-self:${FLEX_ALIGN[n.align]};` : ''
   if (n.kind === 'spacer') {
     return n.length != null ? `<div style="flex:none;${pdir === 'column' ? 'height' : 'width'}:${n.length}px"></div>` : '<div style="flex:1"></div>'
   }
   if (n.kind === 'text') {
     const lines = n.lineLimit ? `display:-webkit-box;-webkit-line-clamp:${n.lineLimit};-webkit-box-orient:vertical;overflow:hidden;` : ''
-    return `<div style="${selfAlign}font:${n.font.css};color:${col(n.textColor, 'inherit')};opacity:${n.textOpacity ?? 1};text-align:${n.align};${lines}">${esc(n.text).replace(/\n/g, '<br>')}</div>`
+    return `<div style="${selfAlign}font:${n.font.css.replace(/"/g, '&quot;')};color:${col(n.textColor, 'inherit')};opacity:${n.textOpacity ?? 1};text-align:${n.align};${lines}">${esc(n.text).replace(/\n/g, '<br>')}</div>`
   }
   if (n.kind === 'image') {
     const { width, height } = n.image.size
     const sized = n.imageSize ? `width:${n.imageSize.width}px;height:${n.imageSize.height}px;flex:none;` : 'flex:1 1 0;min-height:0;min-width:0;max-width:100%;max-height:100%;'
     const radius = n.cornerRadius ? `border-radius:${n.cornerRadius}px;overflow:hidden;` : ''
     const op = n.imageOpacity != null ? `opacity:${n.imageOpacity};` : ''
-    return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" style="${selfAlign}${sized}${radius}${op}aspect-ratio:${width}/${height}">${n.image.svg}</svg>`
+    return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" style="color:${col(n.tintColor,"inherit")};${selfAlign}${sized}${radius}${op}aspect-ratio:${width}/${height}">${n.image.svg}</svg>`
   }
   // stack / widget
   const p = n.padding ? `padding:${n.padding.map(v => v + 'px').join(' ')};` : ''
@@ -277,7 +293,7 @@ function createRuntime(opts = {}, file = "Mock.js") {
     async schedule() { pending.push(this) }
   }
   const globals = {
-    Color, Font: FontProxy, Point, Size, Rect, Path, DrawContext,
+    Color, Font: FontProxy, LinearGradient, Point, Size, Rect, Path, DrawContext,
     ListWidget, FileManager,
     Location: online ? {
       current: async () => ({ latitude: 40, longitude: -3 }),
@@ -292,7 +308,9 @@ function createRuntime(opts = {}, file = "Mock.js") {
       set: (k, v) => keychain.set(k, v), remove: k => keychain.delete(k)
     },
     SFSymbol: { named: name => ({
-      image: new MockImage('<text x="1" y="24" font-size="24">' +
+      image: symbols[name] ? new MockImage(
+        '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="' + symbols[name] + '"/>',
+        new Size(24,24)) : new MockImage('<text x="1" y="24" font-size="24">' +
         (name === 'cart.circle.fill' ? '🛒' : '●') + '</text>', new Size(32, 32))
     }) },
     RelativeDateTimeFormatter: class {

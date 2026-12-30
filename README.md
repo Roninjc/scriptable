@@ -237,7 +237,7 @@ Actualiza con Sync Home Status, Scriptable Manager, HomeAssistant, Cache, Settin
 {"base":"https://example.invalid","security":["lock.front","binary_sensor.front","binary_sensor.balcony"],"climate":["sensor.kitchen_temp","sensor.kitchen_humidity","sensor.hall_temp","sensor.hall_humidity"],"lights":["light.kitchen"],"batteries":["binary_sensor.lock_low","sensor.hall_battery"]}
 ```
 
-Respeta el orden del ejemplo. Usa temperaturas en °C y humedad en %. La primera batería corresponde a la cerradura. Se admiten indicadores binarios de batería baja y porcentajes inferiores al 20 %. Elige luces individuales sin duplicar grupos. Los identificadores se guardan en el llavero. El parámetro del widget sigue disponible para fondos.
+Respeta el orden del ejemplo. Usa temperaturas en °C y humedad en %. La primera batería corresponde a la cerradura. Se admiten indicadores binarios de batería baja y porcentajes inferiores al 20 %. Elige luces individuales sin duplicar grupos. Los identificadores se guardan en el llavero. El diseño minimalista usa un degradado claro u oscuro por defecto. El parámetro del widget permite elegir un fondo personalizado. Para mantener el contraste con el texto blanco, elige una imagen o un color oscuro.
 
 El widget consulta los estados en memoria y conserva solo el resumen en caché local. Solicita refresco cada 15 minutos, sujeto a iOS. Al tocarlo abre el panel `/dashboard-tablet`. El rojo indica atasco o entrada abierta al menos cinco minutos. El ámbar incluye datos incompletos, aperturas, batería baja y humedad inferior al 30 %. Sin conexión muestra la antigüedad de la copia. No sustituye las alarmas de Home Assistant.
 
