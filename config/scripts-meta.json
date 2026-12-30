@@ -6,10 +6,10 @@
     "hash": "7e8be447"
   },
   "Shopping list": {
-    "version": "1.0.2",
+    "version": "1.1.0",
     "type": "widget",
-    "lastUpdated": "2026-12-29T22:49:54.998Z",
-    "hash": "-53bf3636"
+    "lastUpdated": "2026-12-30T20:53:48.108Z",
+    "hash": "39d4cbba"
   },
   "Countries a year": {
     "version": "1.2.7",
@@ -190,9 +190,15 @@
     "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "Scriptable Manager": {
-    "version": "1.0.3",
+    "version": "1.1.0",
     "type": "script",
-    "hash": "-4e403ff2",
-    "lastUpdated": "2026-12-30T13:31:09.481Z"
+    "hash": "412c9111",
+    "lastUpdated": "2026-12-30T20:53:48.108Z"
+  },
+  "Shopping actions": {
+    "version": "1.0.0",
+    "type": "script",
+    "hash": "5eb815be",
+    "lastUpdated": "2026-12-30T20:53:48.108Z"
   }
 }

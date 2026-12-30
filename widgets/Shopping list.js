@@ -9,8 +9,9 @@
  */
 const { setWidgetBackground } = importModule('SetWidgetBackground')
 
-const ha = importModule("HomeAssistant").client("https://haos.milkyhome.eu")
-const { color } = importModule("Theme")
+const base = "https://haos.milkyhome.eu"
+const ha = importModule("HomeAssistant").client(base)
+const { palette, color } = importModule("Theme")
 const localFm = FileManager.local()
 const localDocsDir = localFm.documentsDirectory()
 const localShoppinglistFilePath = localFm.joinPath(localDocsDir, "local-shoppinglist.json")
@@ -26,82 +27,74 @@ Script.complete();
 
 async function createWidget() {
   
-    /* Color variables */
-    const theme = color("#FFFFFF", "#555555")
+  const { list, offline } = await getShoppinglist()
+  const widget = new ListWidget()
+  await setWidgetBackground(widget)
+  const small = !config.widgetFamily || config.widgetFamily === "small"
+  const large = config.widgetFamily === "large"
+  const theme = palette()
+  const actions = "scriptable:///run?scriptName=Shopping%20actions"
+  widget.url = base + "/todo"
+  widget.setPadding(12, 12, 12, 12)
 
-    /* Get data from API */
-    const { list, offline } = await getShoppinglist()
+  function label(stack, value, size, tint = theme.text, bold = false) {
+    const text = stack.addText(value)
+    text.font = bold ? Font.boldSystemFont(size) : Font.mediumSystemFont(size)
+    text.textColor = tint
+    text.lineLimit = 1
+    text.minimumScaleFactor = 0.8
+  }
 
-    /* Create the widget */
-    const widget = new ListWidget();
-    widget.textColor = theme;
-    const mainStack = widget.addStack()
-    const wSize = new Size(158, 158)
-    mainStack.size = wSize
-    mainStack.layoutVertically()
-    mainStack.setPadding(0, 10, 0, 10)
-    mainStack.cornerRadius = 22
-    if (offline) {
-      mainStack.borderColor = Color.orange()
-      mainStack.borderWidth = 4
-    }
-
-    /* Design the widget header */
-    const headerStack = mainStack.addStack();
-    headerStack.addSpacer()
-    const symbol = SFSymbol.named('cart.circle.fill')
-    const wimgLogo = headerStack.addImage(symbol.image)
-    wimgLogo.imageSize = new Size(30, 30)
-    headerStack.addSpacer()
-
-    offline ? mainStack.addSpacer(8) : mainStack.addSpacer(5)
-
-    /* Add the HA sensor entries */
-    const bodyStack = mainStack.addStack();
-    bodyStack.layoutVertically()
-    bodyStack.setPadding(0, 10, 0, 0)
-
-    if (offline && !list.lastChanged) bodyStack.addText("Sin datos disponibles")
-    list.items.forEach((item, index) => {
-      if ((offline && index < 3) || (!offline && index < 8)) {
-        const lisItem = bodyStack.addText(`- ${item}`);
-        lisItem.font = Font.semiboldSystemFont(10);
-      } else if ((offline && index === 4) || (!offline && index === 9)) {
-        const lisItem = bodyStack.addText(`- ${item} ...`)
-        lisItem.font = Font.semiboldSystemFont(10)
+  const header = widget.addStack()
+  header.centerAlignContent()
+  label(header, "Compra", large ? 22 : 17, theme.text, true)
+  header.addSpacer(7)
+  if (list.lastChanged) label(header, String(list.items.length), 17, theme.accent, true)
+  header.addSpacer()
+  if (!small && !offline) {
+    const button = header.addStack()
+    button.url = actions
+    label(button, "＋ Añadir / marcar", 14, theme.accent, true)
+  }
+  widget.addSpacer(6)
+  const rows = (large ? 11 : 4) - Number(offline)
+  const columns = small ? 1 : 2
+  const limit = rows * columns
+  const overflow = list.items.length > limit
+  const visible = list.items.slice(0, overflow ? limit - 1 : limit)
+  if (overflow) visible.push("+" + (list.items.length - visible.length) + " más")
+  if (!visible.length) {
+    const empty = widget.addText(list.lastChanged ? "Lista vacía" : "Sin datos disponibles")
+    empty.font = Font.mediumSystemFont(15)
+    empty.textColor = theme.text
+  } else {
+    for (let i = 0; i < Math.min(rows, visible.length); i++) {
+      const row = widget.addStack()
+      for (let j = i; j < visible.length; j += rows) {
+        const cell = row.addStack()
+        if (!small && visible.length > rows) cell.size = new Size(140, 0)
+        const more = overflow && j === visible.length - 1
+        label(cell, (more ? "" : "○ ") + visible[j], large ? 17 : 15,
+          more ? theme.accent : theme.text, more)
       }
-    })
-    
-    if (offline && list.lastChanged) {
-      mainStack.addSpacer(5)
-      const now = new Date()
-      const lastDate = new Date(list.lastChanged)
-      const rdtf = new RelativeDateTimeFormatter()
-      rdtf.useNamedDateTimeStyle()
-      rdtf.date = lastDate
-      rdtf.referenceDate = now
-      const dateStr = rdtf.string(lastDate, now)
-      const lastChangedStack = mainStack.addStack()
-      lastChangedStack.addSpacer()
-      const lastChangedText = lastChangedStack.addText(`Actualizado ${dateStr}`)
-      lastChangedText.centerAlignText()
-      lastChangedText.lineLimit = 2
-      lastChangedText.font = Font.footnote()
-      lastChangedText.textColor = color("#4d3317", "#FF9500")
-      lastChangedText.shadowRadius = 2
-      lastChangedText.shadowColor = Color.dynamic(Color.lightGray(), Color.darkGray())
-      lastChangedStack.addSpacer()
+      widget.addSpacer(large ? 4 : 2)
     }
-
-    await setWidgetBackground(widget)
-
-    /* Done: Widget is now ready to be displayed */
-    return widget;
+  }
+  widget.addSpacer()
+  if (offline) {
+    const warning = color("#964000", "#FFB563")
+    label(widget, "Sin conexión", 12, warning, true)
+    if (list.lastChanged) {
+      const age = new RelativeDateTimeFormatter().string(new Date(list.lastChanged), new Date())
+      label(widget, "Actualizado " + age, 11, warning)
+    }
+  }
+  return widget
 }
 
 async function getShoppinglist() {
   function validate(list) {
-    if (!Array.isArray(list.items) || !Number.isFinite(Date.parse(list.lastChanged))) {
+    if (!Array.isArray(list.items) || !list.items.every(item => typeof item === "string" && item.trim()) || !Number.isFinite(Date.parse(list.lastChanged))) {
       throw Error("Invalid shopping list")
     }
     return list

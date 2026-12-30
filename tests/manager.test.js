@@ -81,3 +81,8 @@ test("no borra directorios ni la otra caché", async () => {
   assert.equal(result.store[shopping],"SECRETO")
   assert.equal(servers in result.store,false)
 })
+
+test("abre las acciones de compra instaladas", async () => {
+  const { urls } = await run([2, 4], { [root + "Shopping actions.js"]: "" })
+  assert.deepEqual(urls, ["scriptable:///run?scriptName=Shopping%20actions"])
+})

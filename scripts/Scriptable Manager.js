@@ -101,7 +101,8 @@ async function main() {
           ["Configurar URL de Homelab", "Servers healthz", "&setup=1"],
           ["Elegir fondo activo", "SetActiveBackground"],
           ["Gestionar fondos", "ManageBackgrounds"],
-          ["Generar fondos", "GenerateWidgetBackgrounds"]
+          ["Generar fondos", "GenerateWidgetBackgrounds"],
+          ["Añadir o marcar compras", "Shopping actions"]
         ]
         const j = await dialog(menu[i], "Homelab usa una URL privada HTTPS terminada en /v1/homelab.",
           actions.map(([label]) => label))

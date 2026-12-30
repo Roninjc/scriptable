@@ -216,3 +216,25 @@ Instala **Scriptable Manager** junto con los helpers Git, Cache y Logger mediant
 - **Registros y diagnóstico** muestra el recuento de instalaciones y los últimos diez eventos de la sesión, sin persistir el registro.
 
 Ejecuta `node --test tests/*.test.js` para probar el menú con el simulador. En iOS, comprueba también que los enlaces abren los scripts instalados y que al cancelar el borrado se conserva la copia local.
+
+### Punto 6 · Shopping list en iOS
+
+Instala con Sync **Shopping list**, **Shopping actions** y **Scriptable Manager** junto con los helpers indicados arriba y SetWidgetBackground. Conserva el token de Keychain `haos`, el fondo configurado y la caché local `local-shoppinglist.json`. El sensor `sensor.shopping_list_items` debe devolver los nombres pendientes en `attributes.items` y corresponder a la lista de compras integrada de Home Assistant.
+
+El contador incluye todos los pendientes. El tamaño pequeño muestra una columna y abre `/todo` al tocarlo. Mediano y grande admiten dos columnas y ofrecen **Añadir / marcar** en línea. Toca el resto del widget para abrir Home Assistant. También puedes entrar desde **Scriptable Manager → Widgets y fondos → Añadir o marcar compras**.
+
+Al fallar la lectura se muestra la última copia con la antigüedad de la actualización del sensor. Sin copia aparece «Sin datos disponibles». El auxiliar consulta la lista en vivo para marcar y pide confirmación porque [Home Assistant](https://www.home-assistant.io/integrations/shopping_list/) completa todas las coincidencias del nombre. No hay cola offline. Si falla el envío, comprueba la lista antes de repetirlo. El widget refleja los cambios en la siguiente lectura de iOS.
+
+Para simular con datos ficticios ejecuta `node preview/preview.js "widgets/Shopping list.js" --size medium --no-real`. Repite con `small` y `large`. Las pruebas de acciones interceptan las solicitudes HTTP.
+
+### Próximas iteraciones del punto 6
+
+Orden propuesto según utilidad diaria y posibilidad de reutilizar datos de Home Assistant.
+
+1. **Home Status** — incidencias y estado general de la vivienda.
+2. **Electricidad en Noruega** — precio actual y horas más económicas.
+3. **Moto y meteorología** — lluvia, viento y temperatura para el trayecto.
+4. **AdGuard** — disponibilidad y bloqueos.
+5. **Backups** — última copia correcta y retrasos.
+6. **Casa en España** — conectividad y alertas a distancia.
+7. **Today** — agenda y próximas guardias, con controles de privacidad.
