@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-blue; icon-glyph: magic;
+// icon-color: deep-blue; icon-glyph: cog;
 
 function color(light, dark) {
   return Color.dynamic(new Color(light), new Color(dark))
