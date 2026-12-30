@@ -57,3 +57,20 @@ test("delega en los scripts existentes", async () => {
   assert.deepEqual((await run([1])).urls, ["scriptable:///run?scriptName=Sync"])
   assert.deepEqual((await run([2,0])).urls, ["scriptable:///run?scriptName=Servers%20healthz&setup=1"])
 })
+
+test("Worldwide requiere iniciar la configuración desde su aplicación", async () => {
+  const result = await run([2,1,-1,-1])
+  assert.deepEqual(result.urls, [])
+  assert.match(result.text, /aplicación web Worldwide/)
+})
+
+test("no borra directorios ni la otra caché", async () => {
+  const servers = "/mock/Library/homelab-v1.json"
+  const files = {[servers]:"copia", [shopping+"/dato"]:"privado"}
+  const failed = await run([4,0,0,-1], files)
+  assert.match(failed.text,/Operación fallida/)
+  assert.equal(failed.store[shopping],"SECRETO")
+  const result = await run([4,1,0,-1], files)
+  assert.equal(result.store[shopping],"SECRETO")
+  assert.equal(servers in result.store,false)
+})

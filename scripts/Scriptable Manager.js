@@ -87,8 +87,12 @@ async function main() {
       if (i === 1) return launch("Sync")
       if (i === 2) {
         const j = await dialog(menu[i], "Abre la herramienta correspondiente.",
-          ["Configurar servidores", "Configurar Worldwide", "Gestionar fondos", "Generar fondos"])
-        const name = ["Servers healthz", "WorldwideConfig", "ManageBackgrounds", "GenerateWidgetBackgrounds"][j]
+          ["Configurar servidores", "Cómo configurar Worldwide", "Gestionar fondos", "Generar fondos"])
+        if (j === 1) {
+          await dialog("Worldwide", "Abre la aplicación web Worldwide e inicia allí la configuración de sincronización. Worldwide abrirá Scriptable con los parámetros necesarios.")
+          continue
+        }
+        const name = ["Servers healthz", null, "ManageBackgrounds", "GenerateWidgetBackgrounds"][j]
         if (name) return launch(name, j === 0 ? "&setup=1" : "")
       }
       if (i === 3) await dialog(menu[i], credentials())
