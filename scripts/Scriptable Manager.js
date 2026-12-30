@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-blue; icon-glyph: sliders-h;
+// icon-color: purple; icon-glyph: sliders-h;
 
 const log = importModule("Logger").logger("Manager")
 const events = []
