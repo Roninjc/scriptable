@@ -124,8 +124,9 @@ async function main() {
           ["Configurar Home Status", "Home Status", "&setup=1"]
         ]
         const j = await dialog(menu[i], "Homelab usa una URL privada HTTPS terminada en /v1/homelab.",
-          [...actions.map(([label]) => label), "Degradado predeterminado"])
+          [...actions.map(([label]) => label), "Degradado predeterminado", "Configurar Ride Today"])
         if (j === actions.length) await chooseGradient()
+        if (j === actions.length + 1 && await launch("Ride Today", "&setup=1")) return
         if (actions[j]) {
           const [, name, query] = actions[j]
           if (await launch(name, query)) return

@@ -48,13 +48,14 @@ if (!flag('--no-real') && fs.existsSync(realPath)) {
 ;(async () => {
   const cards = []
   const serviceNames = ['En línea', 'Incidencias', 'Sin conexión']
-  const services = widgetFiles.filter(f => ['Servers healthz.js','Home Status.js'].includes(path.basename(f)))
+  const services = widgetFiles.filter(f => ['Servers healthz.js','Home Status.js','Ride Today.js'].includes(path.basename(f)))
   const onlyServices = services.length === widgetFiles.length
   for (const [i, sc] of scenarios.entries()) {
     if (onlyServices && i >= serviceNames.length) break
     const row = []
     for (const wf of widgetFiles) for (const param of params) for (const theme of ['light', 'dark']) {
-      const mock = fixtures(i % serviceNames.length)
+      const scenario = path.basename(wf) === 'Ride Today.js' ? require('./ride-fixtures').rideFixtures : fixtures
+      const mock = scenario(i % serviceNames.length)
       const files = { ...mock.files, [`/mock/Documents/locationsStore ${year}.json`]: JSON.stringify(sc.locs) }
       const { html } = await runWidget(wf, { ...mock, theme, family, files, root, widgetParameter: param })
       row.push(`<figure class="${theme}"><div class="wall">${html}</div><figcaption>${path.basename(wf, '.js')}${param ? ' · ' + param : ''} · ${theme}</figcaption></figure>`)

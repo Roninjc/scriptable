@@ -293,6 +293,7 @@ function createRuntime(opts = {}, file = "Mock.js") {
     async schedule() { pending.push(this) }
   }
   const globals = {
+    Date: opts.Date || Date,
     Color, Font: FontProxy, LinearGradient, Point, Size, Rect, Path, DrawContext,
     ListWidget, FileManager,
     Location: online ? {

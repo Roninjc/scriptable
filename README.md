@@ -29,6 +29,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 ├── widgets/
 │   ├── Servers healthz.js   # server health status widget
 │   ├── Home Status.js       # home security and climate summary
+│   ├── Ride Today.js        # Oslo motorcycle commute
 │   └── Countries a year.js  # countries visited this year widget
 └── .githooks/
     └── pre-commit           # runs config/update-meta.js before every commit
@@ -45,6 +46,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 | **Servers healthz** | Displays Homelab status and metrics from a private HTTPS endpoint. Keeps the last sample offline. No notifications. |
 | **Countries a year** | Tracks the countries you've visited during the current year (stored in iCloud so it's shared across devices) and draws them as a calendar ring: each arc sits where those days really were, tinted with the country's flag color, with round flag badges, month ticks and a marker for today. |
 | **Home Status** | Read-only Home Assistant dashboard for doors, lock, lights, batteries and indoor climate. |
+| **Ride Today** | Oslo motorcycle commute forecast and road weather reference. |
 
 ### Scripts
 
@@ -255,3 +257,15 @@ Actualiza primero **SetWidgetBackground** y **BackgroundConfig** con Sync. En **
 | `#234567` | Color sólido. |
 
 Para los pequeños usa `top/left`, `middle/right` u otra combinación de fila y lado. Para los medianos usa `top`, `middle` o `bottom`. Para los grandes usa `top` o `middle`. Cada degradado tiene variantes clara y oscura. Ejecuta `node preview/gradients.js` para generar la comparativa en `preview/out/gradients.html`.
+
+### Ride Today · Oslo
+
+Instala Ride Today con Sync junto a Settings, Cache, SetWidgetBackground y BackgroundConfig. En **Scriptable Manager → Widgets y fondos → Configurar Ride Today** pega dos puntos aproximados en orden casa, trabajo. Ejemplo ficticio `[[59.90,10.80],[59.92,10.80]]`. Se guardan en el llavero. MET Norway recibe las coordenadas para consultar los pronósticos y avisos. El parámetro del widget sigue reservado al fondo global o personalizado.
+
+De lunes a viernes compara las 08:30 y las 16:00 en hora de Oslo. Tras la salida muestra ahora y la vuelta. Después del trabajo muestra ahora y la próxima ida. Los fines de semana compara ahora y dentro de una hora. El pequeño muestra la primera columna. El grande añade rachas y radar de una hora. Tocar abre el script y consulta las fuentes cuya caché ha caducado. iOS decide cuándo refrescar la pantalla de inicio.
+
+[MET Norway](https://api.met.no/) proporciona el radar en mm/h, el acumulado horario en mm/1 h y los avisos para ambos puntos. Los valores meteorológicos de cada columna corresponden al origen. La referencia de [Vegvesen](https://ogckart-sn1.atlas.vegvesen.no/ogc/features/v1/collections/datex_3_1:WeatherSimple) es Linderud, fuera de la ruta. Se descartan lecturas de asfalto de más de 30 minutos. La previsión de reserva se limita a 90 minutos desde su descarga.
+
+El aviso orientativo de posible hielo considera aire a 3 °C o menos, superficie a 1 °C o menos, nieve, aguanieve o avisos de hielo. Las rachas se destacan desde 12 m/s. Son criterios de diseño. Ninguna lectura garantiza la seguridad del recorrido. Consulta los [detalles de las fuentes](preview/ride-today.md).
+
+Para simular sin red ejecuta `node preview/home-status.js --ride` y abre `preview/out/ride-today.html`.
