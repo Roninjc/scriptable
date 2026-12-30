@@ -1,9 +1,9 @@
 {
   "CountryEmojis": {
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "helper",
-    "lastUpdated": "2025-11-01T17:57:49.290Z",
-    "hash": "-71afd4ad"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "1bce3786"
   },
   "Shopping list": {
     "version": "1.0.2",
@@ -18,16 +18,16 @@
     "hash": "4d58eb40"
   },
   "Servers healthz": {
-    "version": "1.2.1",
+    "version": "1.2.2",
     "type": "widget",
-    "lastUpdated": "2026-12-29T22:49:54.998Z",
-    "hash": "2cd277ed"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "42622d98"
   },
   "SetWidgetBackground": {
-    "version": "1.0.6",
+    "version": "1.0.7",
     "type": "helper",
-    "lastUpdated": "2026-07-31T12:54:52.639Z",
-    "hash": "-6dbe4deb"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "-51b52a7d"
   },
   "Git": {
     "hash": "-7d3598e9",
@@ -56,10 +56,10 @@
     "lastUpdated": "2026-11-08T13:46:34.753Z"
   },
   "OnCall": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "script",
-    "lastUpdated": "2026-03-29T18:29:27.513Z",
-    "hash": "1803d3df"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "-78f2cd95"
   },
   "ServersList": {
     "hash": "71de3108",
@@ -70,10 +70,10 @@
     "lastUpdated": "2026-11-08T13:46:34.753Z"
   },
   "McParking": {
-    "version": "1.0.3",
+    "version": "1.0.4",
     "type": "script",
-    "lastUpdated": "2026-07-17T12:28:27.602Z",
-    "hash": "2f9355e4"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "20ed383e"
   },
   "CountriesAYearSync": {
     "version": "1.0.8",
@@ -100,52 +100,52 @@
     "hash": "215eb63d"
   },
   "WorldwideConfig": {
-    "version": "1.0.6",
+    "version": "1.0.7",
     "type": "script",
-    "lastUpdated": "2026-07-17T12:42:38.110Z",
-    "hash": "-2b10e376"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "-51337ab1"
   },
   "BackgroundConfig": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "helper",
-    "lastUpdated": "2026-07-31T12:54:52.668Z",
-    "hash": "4466156f"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "26a4f361"
   },
   "GenerateWidgetBackgrounds": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "script",
-    "lastUpdated": "2026-07-31T12:54:52.670Z",
-    "hash": "-25d5b924"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "-b204128"
   },
   "ManageBackgrounds": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "script",
-    "lastUpdated": "2026-07-31T12:54:52.671Z",
-    "hash": "6eb00d90"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "5164e884"
   },
   "SetActiveBackground": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "script",
-    "lastUpdated": "2026-07-31T12:54:52.672Z",
-    "hash": "-56d47e2f"
+    "lastUpdated": "2026-12-30T11:24:49.303Z",
+    "hash": "-465bba3c"
   },
   "CountryColors": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "helper",
-    "hash": "-1b0e364c",
-    "lastUpdated": "2026-11-10T14:58:46.813Z"
+    "hash": "50ce5c26",
+    "lastUpdated": "2026-12-30T11:24:49.303Z"
   },
   "CountryFlags": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "helper",
-    "hash": "59822969",
-    "lastUpdated": "2026-11-10T14:58:46.813Z"
+    "hash": "6777d555",
+    "lastUpdated": "2026-12-30T11:24:49.303Z"
   },
   "DownloadFlags": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "script",
-    "hash": "42d7879c",
-    "lastUpdated": "2026-11-10T14:58:46.813Z"
+    "hash": "5b7307e4",
+    "lastUpdated": "2026-12-30T11:24:49.303Z"
   },
   "Sync": {
     "version": "1.0.0",

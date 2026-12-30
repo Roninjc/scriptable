@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-blue; icon-glyph: moon;
+// icon-color: yellow; icon-glyph: code;
 
 /**
  * SetActiveBackground — single entry point for Focus-mode automations

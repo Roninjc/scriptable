@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-blue; icon-glyph: server;
+// icon-color: deep-green; icon-glyph: server;
 
 const key = "homelab.v1.url"
 const { secret } = importModule("Settings")

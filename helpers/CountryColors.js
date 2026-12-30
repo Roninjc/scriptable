@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-blue; icon-glyph: palette;
+// icon-color: deep-blue; icon-glyph: magic;
 /**
  * Dominant flag colors per ISO country code, most prominent first.
  * Extracted from the flag emojis (hue buckets by area, normalized to a

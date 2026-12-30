@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-blue; icon-glyph: tasks;
+// icon-color: yellow; icon-glyph: code;
 
 /**
  * ManageBackgrounds — inspect and maintain the widget background registry

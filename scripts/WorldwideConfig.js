@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: blue; icon-glyph: satellite-dish;
+// icon-color: yellow; icon-glyph: code;
 
 /**
  * WorldwideConfig — enable / disable / apply Worldwide sync from a deep link.

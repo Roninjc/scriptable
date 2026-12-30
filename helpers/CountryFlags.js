@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-blue; icon-glyph: flag-checkered;
+// icon-color: deep-blue; icon-glyph: magic;
 /**
  * Round flag icons (PNG, 128px) cached in Documents/Flags/<ISO>.png.
  * The PNGs live in this repo under assets/flags/ (rendered from the MIT-licensed
