@@ -12,6 +12,10 @@ await (async function(FileManager, Keychain, Safari, importModule) {
       Ejemplo: {type:"widget", version:"1.0.1"}
     }),
     "docs/Sync.js": "",
+    "docs/Servers healthz.js": "",
+    "docs/SetActiveBackground.js": "",
+    "docs/ManageBackgrounds.js": "",
+    "docs/GenerateWidgetBackgrounds.js": "",
     "docs/local-shoppinglist.json": "",
     "lib/homelab-v1.json": ""
   }
@@ -39,5 +43,5 @@ for (const name of ["Logger","Git","Cache"]) {
     return module.exports
   })()`)
 }
-console.log(source.join("\n").replace('Safari.open(', 'return Safari.open('))
+console.log(source.join("\n"))
 console.log("})()")

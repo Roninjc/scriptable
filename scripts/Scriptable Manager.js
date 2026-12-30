@@ -7,7 +7,7 @@ const events = []
 const local = FileManager.local()
 const caches = [
   ["Lista de compras", local.joinPath(local.documentsDirectory(), "local-shoppinglist.json")],
-  ["Servidores", local.joinPath(local.libraryDirectory(), "homelab-v1.json")]
+  ["Homelab", local.joinPath(local.libraryDirectory(), "homelab-v1.json")]
 ]
 
 async function dialog(title, message, choices = []) {
@@ -19,12 +19,17 @@ async function dialog(title, message, choices = []) {
   return choices.length ? alert.presentSheet() : alert.presentAlert()
 }
 
-async function inventory() {
+function scriptStorage() {
   let fm
   try {
     fm = FileManager.iCloud()
     fm.documentsDirectory()
   } catch (_) { fm = local }
+  return fm
+}
+
+async function inventory() {
+  const fm = scriptStorage()
   const path = file => fm.joinPath(fm.documentsDirectory(), file)
   async function read(file) {
     const p = path("config/" + file + ".json")
@@ -45,7 +50,7 @@ async function inventory() {
 
 function credentials() {
   return [["GitHub", "github_scriptable_token"], ["Home Assistant", "haos"],
-    ["Servidores", "homelab.v1.url"], ["Worldwide · URL", "ww_relay_url"],
+    ["URL de Homelab", "homelab.v1.url"], ["Worldwide · URL", "ww_relay_url"],
     ["Worldwide · ID", "ww_relay_id"], ["Worldwide · contraseña", "ww_relay_pass"]]
     .map(([label, key]) => label + (Keychain.contains(key) ? " · presente" : " · ausente")).join("\n")
 }
@@ -69,8 +74,14 @@ async function storage() {
   await dialog("Caché eliminada", label)
 }
 
-function launch(name, query = "") {
-  Safari.open("scriptable:///run?scriptName=" + encodeURIComponent(name) + query)
+async function launch(name, query = "") {
+  const fm = scriptStorage()
+  if (!fm.fileExists(fm.joinPath(fm.documentsDirectory(), name + ".js"))) {
+    await dialog("Script sin instalar", "Instala " + name + " para abrir esta opción.")
+    return false
+  }
+  await Safari.open("scriptable:///run?scriptName=" + encodeURIComponent(name) + query)
+  return true
 }
 
 async function main() {
@@ -84,16 +95,20 @@ async function main() {
         await dialog("Versiones registradas por Sync", rows.map(r =>
           r.name + (r.installed ? " · " + r.version : " · sin instalar")).join("\n") || "Sin entradas")
       }
-      if (i === 1) return launch("Sync")
+      if (i === 1 && await launch("Sync")) return
       if (i === 2) {
-        const j = await dialog(menu[i], "Abre la herramienta correspondiente.",
-          ["Configurar servidores", "Cómo configurar Worldwide", "Gestionar fondos", "Generar fondos"])
-        if (j === 1) {
-          await dialog("Worldwide", "Abre la aplicación web Worldwide e inicia allí la configuración de sincronización. Worldwide abrirá Scriptable con los parámetros necesarios.")
-          continue
+        const actions = [
+          ["Configurar URL de Homelab", "Servers healthz", "&setup=1"],
+          ["Elegir fondo activo", "SetActiveBackground"],
+          ["Gestionar fondos", "ManageBackgrounds"],
+          ["Generar fondos", "GenerateWidgetBackgrounds"]
+        ]
+        const j = await dialog(menu[i], "Homelab usa una URL privada HTTPS terminada en /v1/homelab.",
+          actions.map(([label]) => label))
+        if (actions[j]) {
+          const [, name, query] = actions[j]
+          if (await launch(name, query)) return
         }
-        const name = ["Servers healthz", null, "ManageBackgrounds", "GenerateWidgetBackgrounds"][j]
-        if (name) return launch(name, j === 0 ? "&setup=1" : "")
       }
       if (i === 3) await dialog(menu[i], credentials())
       if (i === 4) await storage()

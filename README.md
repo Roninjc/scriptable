@@ -210,9 +210,9 @@ la fecha, muestra la caché con su antigüedad. Probar con
 Instala **Scriptable Manager** junto con los helpers Git, Cache y Logger mediante Sync y ejecútalo desde Scriptable en el iPhone. Actualiza Git a 0.2.10 o posterior para compartir las exclusiones de Sync.
 
 - **Scripts y versiones** comprueba qué archivos del catálogo local existen. La versión corresponde a la última sincronización y puede haber cambios locales. Se excluyen los nombres privados y las entradas sin tipo. Si falta la configuración, el inventario queda cerrado.
-- **Abrir Sync** delega la revisión y las actualizaciones en Sync. **Widgets y fondos** abre Servers healthz en modo configuración, ManageBackgrounds o GenerateWidgetBackgrounds y explica cómo iniciar la configuración desde Worldwide. Cada destino debe estar instalado y conserva su propia interfaz.
+- **Abrir Sync** delega la revisión y las actualizaciones en Sync. **Widgets y fondos** permite editar la URL HTTPS de Homelab desde Servers healthz, elegir el fondo activo con SetActiveBackground, gestionar fondos con ManageBackgrounds o generarlos con GenerateWidgetBackgrounds. Si falta un script, el gestor indica cuál instalar.
 - **Credenciales** consulta solo la presencia de claves en el llavero. No comprueba su validez.
-- **Caché y almacenamiento** indica si hay copias locales de compras y servidores. Borrar una copia requiere confirmación y deja ese widget sin datos sin conexión hasta que se actualice. El gestor no examina ni borra historiales de ubicación.
+- **Caché y almacenamiento** indica si hay copias locales de compras y Homelab. Borrar una copia requiere confirmación y deja ese widget sin datos sin conexión hasta que se actualice. El gestor no examina ni borra historiales de ubicación.
 - **Registros y diagnóstico** muestra el recuento de instalaciones y los últimos diez eventos de la sesión, sin persistir el registro.
 
 Ejecuta `node --test tests/*.test.js` para probar el menú con el simulador. En iOS, comprueba también que los enlaces abren los scripts instalados y que al cancelar el borrado se conserva la copia local.

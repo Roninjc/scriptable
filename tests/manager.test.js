@@ -9,7 +9,7 @@ const location = root + "locationsCache 2026.json"
 async function run(answers, extra = {}) {
   const output = [], urls = []
   class Alert {
-    addAction() {}
+    addAction(label) { output.push(label) }
     addCancelAction() {}
     addDestructiveAction() { output.push("confirmación") }
     presentSheet() {
@@ -55,13 +55,20 @@ test("solo borra la copia confirmada", async () => {
 
 test("delega en los scripts existentes", async () => {
   assert.deepEqual((await run([1])).urls, ["scriptable:///run?scriptName=Sync"])
-  assert.deepEqual((await run([2,0])).urls, ["scriptable:///run?scriptName=Servers%20healthz&setup=1"])
+  const targets = ["Servers healthz", "SetActiveBackground", "ManageBackgrounds", "GenerateWidgetBackgrounds"]
+  for (const [i, name] of targets.entries()) {
+    const result = await run([2,i], {[root + name + ".js"]:""})
+    assert.match(result.text, /Configurar URL de Homelab/)
+    assert.doesNotMatch(result.text, /Worldwide/)
+    assert.deepEqual(result.urls, ["scriptable:///run?scriptName=" + encodeURIComponent(name) + (i ? "" : "&setup=1")])
+  }
 })
 
-test("Worldwide requiere iniciar la configuración desde su aplicación", async () => {
-  const result = await run([2,1,-1,-1])
-  assert.deepEqual(result.urls, [])
-  assert.match(result.text, /aplicación web Worldwide/)
+test("cancelar o elegir un script ausente no abre enlaces", async () => {
+  assert.deepEqual((await run([2,-1])).urls, [])
+  const missing = await run([2,0,-1])
+  assert.deepEqual(missing.urls, [])
+  assert.match(missing.text, /Script sin instalar/)
 })
 
 test("no borra directorios ni la otra caché", async () => {
