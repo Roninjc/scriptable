@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-blue; icon-glyph: cog;
+// icon-color: blue; icon-glyph: cog;
 
 /**
  * Function to be called from a widget script to set widget background based on widget parameter

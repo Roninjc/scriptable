@@ -1,9 +1,9 @@
 {
   "CountryEmojis": {
-    "version": "1.0.3",
+    "version": "1.0.4",
     "type": "helper",
-    "lastUpdated": "2026-12-30T11:30:57.397Z",
-    "hash": "-54130f6c"
+    "lastUpdated": "2026-12-30T13:34:11.131Z",
+    "hash": "7e8be447"
   },
   "Shopping list": {
     "version": "1.0.2",
@@ -24,15 +24,15 @@
     "hash": "42622d98"
   },
   "SetWidgetBackground": {
-    "version": "1.0.8",
+    "version": "1.0.9",
     "type": "helper",
-    "lastUpdated": "2026-12-30T11:30:57.397Z",
-    "hash": "-337be84b"
+    "lastUpdated": "2026-12-30T13:34:11.131Z",
+    "hash": "-591e31de"
   },
   "Git": {
-    "hash": "617f158f",
-    "lastUpdated": "2026-12-30T13:03:53.695Z",
-    "version": "0.2.10",
+    "hash": "290533bc",
+    "lastUpdated": "2026-12-30T13:34:11.131Z",
+    "version": "0.2.11",
     "type": "helper"
   },
   "Shared frame": {
@@ -76,22 +76,22 @@
     "hash": "20ed383e"
   },
   "CountriesAYearSync": {
-    "version": "1.0.9",
+    "version": "1.0.10",
     "type": "helper",
-    "lastUpdated": "2026-12-30T11:30:57.397Z",
-    "hash": "19e96aa8"
+    "lastUpdated": "2026-12-30T13:34:11.131Z",
+    "hash": "1149ed15"
   },
   "nacl": {
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "helper",
-    "lastUpdated": "2026-12-30T11:30:57.397Z",
-    "hash": "-1e2d1e71"
+    "lastUpdated": "2026-12-30T13:34:11.131Z",
+    "hash": "-32b9d3fe"
   },
   "scrypt": {
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "helper",
-    "lastUpdated": "2026-12-30T11:30:57.397Z",
-    "hash": "-4f7dcddc"
+    "lastUpdated": "2026-12-30T13:34:11.131Z",
+    "hash": "-3b21786f"
   },
   "Setup Worldwide Sync": {
     "version": "1.0.0",
@@ -106,10 +106,10 @@
     "hash": "-51337ab1"
   },
   "BackgroundConfig": {
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "helper",
-    "lastUpdated": "2026-12-30T11:30:57.397Z",
-    "hash": "4466156f"
+    "lastUpdated": "2026-12-30T13:34:11.131Z",
+    "hash": "789d07a2"
   },
   "GenerateWidgetBackgrounds": {
     "version": "1.0.1",
@@ -130,16 +130,16 @@
     "hash": "-465bba3c"
   },
   "CountryColors": {
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "helper",
-    "hash": "-4501eecc",
-    "lastUpdated": "2026-12-30T11:30:57.397Z"
+    "hash": "5a729ae7",
+    "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "CountryFlags": {
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "helper",
-    "hash": "-48f9de1d",
-    "lastUpdated": "2026-12-30T11:30:57.397Z"
+    "hash": "4efeca56",
+    "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "DownloadFlags": {
     "version": "1.0.1",
@@ -154,40 +154,40 @@
     "lastUpdated": "2026-12-27T18:12:06.208Z"
   },
   "Cache": {
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "helper",
-    "hash": "-3bfb1399",
-    "lastUpdated": "2026-12-30T11:30:57.397Z"
+    "hash": "31de021a",
+    "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "HomeAssistant": {
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "helper",
-    "hash": "-26da841f",
-    "lastUpdated": "2026-12-30T11:30:57.397Z"
+    "hash": "5cbd5d14",
+    "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "Logger": {
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "helper",
-    "hash": "-4690599a",
-    "lastUpdated": "2026-12-30T11:30:57.397Z"
+    "hash": "7b602753",
+    "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "Notifications": {
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "helper",
-    "hash": "675afdad",
-    "lastUpdated": "2026-12-30T11:30:57.397Z"
+    "hash": "-4172be26",
+    "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "Settings": {
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "helper",
-    "hash": "1720d751",
-    "lastUpdated": "2026-12-30T11:30:57.397Z"
+    "hash": "-5705ac3c",
+    "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "Theme": {
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "helper",
-    "hash": "1373cb48",
-    "lastUpdated": "2026-12-30T11:30:57.397Z"
+    "hash": "76319635",
+    "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "Scriptable Manager": {
     "version": "1.0.3",
