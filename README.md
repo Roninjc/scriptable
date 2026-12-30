@@ -22,8 +22,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 │   └── flags/               # round flag PNGs (128px, one per ISO code), MIT, see LICENSE
 ├── preview/                 # render a widget on the Mac without the iPhone (see preview/README.md)
 ├── scripts/
-│   ├── Pull.js              # GitHub → device sync
-│   ├── Push.js              # device → GitHub sync
+│   ├── Sync.js              # review uploads and downloads
 │   ├── DownloadFlags.js     # caches the round flags of the countries you visited
 │   ├── McParking.js         # nearest MC parking finder (Oslo), run from Shortcuts
 │   └── OnCall.js            # on-call shift / Focus mode helper, run from Shortcuts
@@ -53,8 +52,6 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 | --- | --- |
 | **DownloadFlags** | Caches the round flag icons (from `assets/flags/` in this repo) for every country in your location stores, so *Countries a year* can draw them offline. Run with the text `all` from Shortcuts to cache every flag. Needs the GitHub token in the Keychain. |
 | **Sync** | Review local and remote changes together. |
-| **Pull** | Syncs the device *from* GitHub. See [Sync workflow](#sync-workflow). |
-| **Push** | Syncs the device *to* GitHub. See [Sync workflow](#sync-workflow). |
 | **McParking** | MC parking finder for Oslo, triggered from iOS Shortcuts with `{ lat, lng }` to find the nearest spots, or `{ action: "update" }` to refresh its cache from the Oslo geodata API. |
 | **OnCall** | Manages on-call shifts. Called from Shortcuts with the current Focus mode; checks the calendar for on-call events and returns the Focus mode to activate. |
 
@@ -62,7 +59,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 
 | Helper | What it does |
 | --- | --- |
-| **Git** | Shared helpers used by Push/Pull: `computeHash`, `loadFmJSON`, `errorAlert`, `fetchGitHubFile`, `fetchGitHubJSON`. |
+| **Git** | Sync engine and shared helpers including `computeHash`, `loadFmJSON`, `errorAlert`, `fetchGitHubFile`, `fetchGitHubJSON`. |
 | **SetWidgetBackground** | Sets a widget's background from its widget parameter (a `Backgrounds/…` image path or a colour), falling back to a default colour. |
 | **CountryColors** | Dominant flag colors per ISO code (extracted from the flag emojis), used to tint each country in *Countries a year*. |
 | **CountryFlags** | Loads the round flag icons cached in `Documents/Flags/`, downloading missing ones from `assets/flags/` with the Keychain GitHub token. |
@@ -70,7 +67,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 
 ## Sync workflow
 
-Run **Sync** to review changes, select individual actions or accept only installs, clean downloads and metadata reconciliation. Confirm the final list to apply it. **Push** and **Pull** use the same engine with direction filters. Cancel aborts the review. Skip leaves the file and its baseline alone.
+Run **Sync** to review changes, select individual actions or accept only installs, clean downloads and metadata reconciliation. Confirm the final list to apply it. Cancel aborts the review. Skip leaves the file and its baseline alone.
 
 GitHub's branch tree determines names and folders. Sync reads the actual blobs at one commit and compares both copies with the last local manifest hash. Equal files can refresh metadata. A changed phone copy can be published when GitHub matches the baseline. Divergent copies without a trustworthy common version require individual review. Download keeps GitHub's version and backs up the phone copy. To combine edits, recover the backup, edit the downloaded script and run Sync again.
 
@@ -99,7 +96,7 @@ Run `node --test tests/*.test.js` for simulated Scriptable storage, dialogs and 
      "META_FILE": "config/scripts-meta.json"
    }
    ```
-4. Install the matching `Git.js`, `Sync.js`, `Push.js` and `Pull.js`, then run `Sync` to fetch everything else.
+4. Install the matching `Git.js` and `Sync.js`, then run `Sync` to fetch everything else.
 
 > **Device-only files.** Some entries in `scripts-meta.json` (e.g. `ServersList`, `Translate`, `Widget template`) live only on the device and aren't tracked as files in this repo. The tooling leaves them untouched.
 
@@ -134,7 +131,7 @@ META_BUMP=minor git commit -m "feat: ..."
 META_BUMP=major git commit -m "feat!: ..."
 ```
 
-Since this hook and `Push` both bump versions, prefer editing a script in one place at a time (here *or* on the device) to avoid double bumps.
+Since this hook and `Sync` both bump versions, prefer editing a script in one place at a time (here *or* on the device) to avoid double bumps.
 
 ### Standalone iPhone integration test
 

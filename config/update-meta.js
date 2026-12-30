@@ -3,7 +3,7 @@
  * update-meta.js
  *
  * Keeps config/scripts-meta.json consistent with the staged .js files so a
- * commit never leaves the sync state (used by Pull.js / Push.js) out of date.
+ * commit never leaves the sync state (used by Sync.js) out of date.
  *
  * Run automatically by the pre-commit hook (.githooks/pre-commit). For every
  * STAGED .js file under widgets/, scripts/ or helpers/ it:
@@ -34,7 +34,7 @@ function git(args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" });
 }
 
-// Same hash as helpers/Git.js so hashes match what Push.js writes on-device.
+// Same hash as helpers/Git.js so hashes match what Sync.js writes on-device.
 function computeHash(str) {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
@@ -44,7 +44,7 @@ function computeHash(str) {
   return hash.toString(16);
 }
 
-// Same semantics as Push.js bumpVersion.
+// Same semantics as Sync.js bumpVersion.
 function bumpVersion(version, type) {
   const parts = (version || "0.0.0").split(".").map(Number);
   while (parts.length < 3) parts.push(0);

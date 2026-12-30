@@ -11,12 +11,6 @@
     "lastUpdated": "2026-12-29T22:49:54.998Z",
     "hash": "-53bf3636"
   },
-  "Pull": {
-    "version": "1.1.6",
-    "type": "script",
-    "lastUpdated": "2026-12-27T18:12:06.208Z",
-    "hash": "-2f9eef"
-  },
   "Countries a year": {
     "version": "1.2.7",
     "type": "widget",
@@ -28,12 +22,6 @@
     "type": "widget",
     "lastUpdated": "2026-12-29T22:49:54.998Z",
     "hash": "2cd277ed"
-  },
-  "Push": {
-    "version": "1.1.8",
-    "type": "script",
-    "lastUpdated": "2026-12-27T18:12:06.208Z",
-    "hash": "31341c"
   },
   "SetWidgetBackground": {
     "version": "1.0.6",
