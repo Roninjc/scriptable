@@ -154,10 +154,10 @@
     "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "HomeAssistant": {
-    "version": "1.0.2",
+    "version": "1.1.0",
     "type": "helper",
-    "hash": "5cbd5d14",
-    "lastUpdated": "2026-12-30T13:34:11.131Z"
+    "hash": "761e4f1e",
+    "lastUpdated": "2026-12-30T21:21:28.103Z"
   },
   "Logger": {
     "version": "1.0.2",
@@ -184,9 +184,15 @@
     "lastUpdated": "2026-12-30T13:34:11.131Z"
   },
   "Scriptable Manager": {
-    "version": "1.1.1",
+    "version": "1.2.0",
     "type": "script",
-    "hash": "6f9ed487",
-    "lastUpdated": "2026-12-30T21:00:34.607Z"
+    "hash": "2022c422",
+    "lastUpdated": "2026-12-30T21:21:28.103Z"
+  },
+  "Home Status": {
+    "version": "1.0.0",
+    "type": "widget",
+    "hash": "-6083f1f7",
+    "lastUpdated": "2026-12-30T21:21:28.103Z"
   }
 }

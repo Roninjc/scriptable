@@ -23,6 +23,7 @@ function client(baseUrl, key = "haos", timeout = 5) {
     return result
   }
   return {
+    states: () => request("states"),
     state: id => request("states/" + encodeURIComponent(id)),
     call: (domain, service, data = {}) =>
       request("services/" + encodeURIComponent(domain) + "/" + encodeURIComponent(service), data)

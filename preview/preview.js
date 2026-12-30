@@ -47,8 +47,8 @@ if (!flag('--no-real') && fs.existsSync(realPath)) {
 
 ;(async () => {
   const cards = []
-  const serviceNames = ['En línea', 'Servicios caídos', 'Sin conexión']
-  const services = widgetFiles.filter(f => path.basename(f) === 'Servers healthz.js')
+  const serviceNames = ['En línea', 'Incidencias', 'Sin conexión']
+  const services = widgetFiles.filter(f => ['Servers healthz.js','Home Status.js'].includes(path.basename(f)))
   const onlyServices = services.length === widgetFiles.length
   for (const [i, sc] of scenarios.entries()) {
     if (onlyServices && i >= serviceNames.length) break

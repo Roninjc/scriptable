@@ -28,6 +28,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 │   └── OnCall.js            # on-call shift / Focus mode helper, run from Shortcuts
 ├── widgets/
 │   ├── Servers healthz.js   # server health status widget
+│   ├── Home Status.js       # home security and climate summary
 │   └── Countries a year.js  # countries visited this year widget
 └── .githooks/
     └── pre-commit           # runs config/update-meta.js before every commit
@@ -43,6 +44,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 | --- | --- |
 | **Servers healthz** | Displays Homelab status and metrics from a private HTTPS endpoint. Keeps the last sample offline. No notifications. |
 | **Countries a year** | Tracks the countries you've visited during the current year (stored in iCloud so it's shared across devices) and draws them as a calendar ring: each arc sits where those days really were, tinted with the country's flag color, with round flag badges, month ticks and a marker for today. |
+| **Home Status** | Read-only Home Assistant dashboard for doors, lock, lights, batteries and indoor climate. |
 
 ### Scripts
 
@@ -220,10 +222,23 @@ La lista de compras se gestiona desde el widget de listas de Home Assistant. Si 
 
 Orden propuesto según utilidad diaria y posibilidad de reutilizar datos de Home Assistant.
 
-1. **Home Status** — incidencias y estado general de la vivienda.
-2. **Electricidad en Noruega** — precio actual y horas más económicas.
-3. **Moto y meteorología** — lluvia, viento y temperatura para el trayecto.
-4. **AdGuard** — disponibilidad y bloqueos.
-5. **Backups** — última copia correcta y retrasos.
-6. **Casa en España** — conectividad y alertas a distancia.
-7. **Today** — agenda y próximas guardias, con controles de privacidad.
+1. **Electricidad en Noruega** — precio actual y horas más económicas.
+1. **Moto y meteorología** — lluvia, viento y temperatura para el trayecto.
+1. **AdGuard** — disponibilidad y bloqueos.
+1. **Backups** — última copia correcta y retrasos.
+1. **Casa en España** — conectividad y alertas a distancia.
+1. **Today** — agenda y próximas guardias, con controles de privacidad.
+
+### Home Status en iOS
+
+Actualiza con Sync Home Status, Scriptable Manager, HomeAssistant, Cache, Settings, SetWidgetBackground y Theme. Usa el token existente del llavero `haos`. En **Scriptable Manager → Widgets y fondos → Configurar Home Status** pega un JSON de confianza en una línea. Comprueba el servidor HTTPS antes de guardar porque recibirá el token.
+
+```json
+{"base":"https://example.invalid","security":["lock.front","binary_sensor.front","binary_sensor.balcony"],"climate":["sensor.kitchen_temp","sensor.kitchen_humidity","sensor.hall_temp","sensor.hall_humidity"],"lights":["light.kitchen"],"batteries":["binary_sensor.lock_low","sensor.hall_battery"]}
+```
+
+Respeta el orden del ejemplo. Usa temperaturas en °C y humedad en %. La primera batería corresponde a la cerradura. Se admiten indicadores binarios de batería baja y porcentajes inferiores al 20 %. Elige luces individuales sin duplicar grupos. Los identificadores se guardan en el llavero. El parámetro del widget sigue disponible para fondos.
+
+El widget consulta los estados en memoria y conserva solo el resumen en caché local. Solicita refresco cada 15 minutos, sujeto a iOS. Al tocarlo abre el panel `/dashboard-tablet`. El rojo indica atasco o entrada abierta al menos cinco minutos. El ámbar incluye datos incompletos, aperturas, batería baja y humedad inferior al 30 %. Sin conexión muestra la antigüedad de la copia. No sustituye las alarmas de Home Assistant.
+
+Ejecuta `node preview/home-status.js` y abre `preview/out/home-status.html` para comparar tamaños, temas y escenarios ficticios.
