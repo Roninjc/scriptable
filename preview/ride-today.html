@@ -1,0 +1,55 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ride Today · Conceptos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif}nav,section,header,footer,.row,.metric{display:flex;align-items:center;justify-content:space-between}
+nav{flex-wrap:wrap;gap:8px;margin:5px 0 12px}nav div{display:flex;background:#8882;padding:3px;border-radius:12px}
+button{border:0;background:none;cursor:pointer;color:inherit;font:600 12px system-ui;padding:7px 10px;border-radius:9px}
+button[aria-pressed=true]{background:#196b60;color:white}
+section{padding:14px 0;border-top:1px solid #8884;gap:12px}aside{max-width:255px}h2{font-size:20px;letter-spacing:-.6px;margin:4px 0}p{opacity:.78;line-height:1.45;margin:0}
+small{font-size:12px;opacity:.76}article{flex:none;width:338px;max-width:100%;height:158px;border-radius:23px;padding:13px 17px;color:white;font:500 12px -apple-system,BlinkMacSystemFont,Arial,sans-serif;display:flex;flex-direction:column;justify-content:space-between}
+.a{background:linear-gradient(135deg,#244b60,#506f85 62%,#996d64)}.b{background:linear-gradient(135deg,#113f67,#086a77 62%,#228476)}.c{background:linear-gradient(135deg,#162958,#423c83 62%,#695396)}
+.dark .a{background:linear-gradient(135deg,#0c1e2c,#1e4252 62%,#694f69)}.dark .b{background:linear-gradient(135deg,#061b36,#083f51 62%,#0b5e56)}.dark .c{background:linear-gradient(135deg,#070d21,#21194c 62%,#45316c)}
+header{font-weight:700;letter-spacing:1.3px;font-size:11px}em{font:600 11px Arial;letter-spacing:0;padding:5px 9px;border-radius:20px;background:#08152c88;color:#b9ffde}
+.rain em{color:#ffe1a0}.ice em{background:#7f223d;color:white}.missing em{color:#eef3ff}
+footer{border-top:1px solid #fff5;padding-top:8px;font-size:11px}strong{font-size:34px;font-weight:350;letter-spacing:-1.3px}
+.trip{width:50%}.trip+.trip{border-left:1px solid #fff5;padding-left:19px}.metric{justify-content:start;gap:10px;margin-top:3px}.metric span{line-height:1.45;font-size:11px;color:#edf6ff}
+.b strong{font-size:23px}.b .row{font-size:10px;color:#ddf8fb}.bars{display:flex;height:30px;gap:4px;align-items:end}.bars i{flex:1;background:#8ee9ef;border-radius:3px;min-height:2px}.bars i:nth-child(3){background:#ffdc92}
+.c strong{font-size:36px}.reading{display:flex;flex-direction:column;gap:5px}.reading b{font-size:14px}.c .row{gap:10px}.c .reading:last-child{text-align:right}
+@media(max-width:600px){section{flex-direction:column;align-items:start}article{align-self:center}aside{max-width:none}aside small,h2{display:inline;font-size:15px;margin-right:8px}aside p{display:none}button{padding:6px}}
+</style>
+<nav></nav><main></main><small>Simulación · Datos ficticios · Miércoles 08:20 · Oslo</small>
+<script>
+const nav=document.querySelector('nav'),main=document.querySelector('main')
+const options=[['Seco','Lluvia','Hielo','Sin datos'],['Claro','Oscuro']]
+const pick=[1,0]
+const designs=[
+ ['Trayectos','Sky','Compara la ida y la vuelta. La lluvia de la mañana se estima para la salida. La de la tarde es el acumulado de una hora.'],
+ ['Próxima salida','Ocean','Cada barra representa cinco minutos de lluvia prevista. La marca amarilla señala las 08:30.'],
+ ['Calzada','Midnight','Separa la temperatura del aire de la medición de asfalto en Linderud. Destaca los avisos y la antigüedad del dato.']
+]
+function render(){
+ const [s,dark]=pick
+ nav.innerHTML=options.map((group,i)=>'<div>'+group.map((v,j)=>'<button data-i="'+i+'" data-j="'+j+'" aria-pressed="'+(pick[i]===j)+'">'+v+'</button>').join('')+'</div>').join('')
+ main.className=['dry','rain','ice','missing'][s]+(dark?' dark':'')
+ const status=['Sin lluvia','Lluvia ligera','Posible hielo','Sin datos'][s]
+ const temp=['9°','8°','2°','—'][s],road=['7,8°','6,4°','−0,4°','—'][s]
+ const now=['0','0,4','0','—'][s],later=['0','1,2','0,2','—'][s]
+ const advice=['Sin lluvia prevista','Baja a las 08:40','Aviso de hielo','Previsión no disponible'][s]
+ const bar=[1.4,1,.4,.3,.1,0,0,0,0,0,0,0]
+ const wind=s===3?'—': '3 m/s'
+ const out=s===3?'—':now+' mm/h'
+ const back=s===3?'—':later+' mm en 1 h'
+ const station=s===3?'Sin lectura':'Hace 10 min'
+ const header=t=>'<header>'+t+'<em>● '+status+'</em></header>'
+ const foot=(a,b)=>'<footer><span>'+a+'</span><span>'+b+'</span></footer>'
+ const trip=(title,t,r,w)=>'<div class="trip"><b>'+title+'</b><div class="metric"><strong>'+t+'</strong><span>'+r+'<br>'+w+'</span></div></div>'
+ const widgets=[
+ header('RIDE TODAY')+'<div class="row">'+trip('08:30 · Ida',temp,out,wind)+trip('16:00 · Vuelta',['13°','12°','4°','—'][s],back,s===3?'—':'5 m/s')+'</div>'+foot('Kværnerbyen → Hasle',s===2?'Aviso de hielo':'6 min'),
+ header('LLUVIA · 60 MIN')+'<div class="row"><strong>'+out+'</strong><span>'+advice+'</span></div><div class="bars">'+(s===3?'Radar sin datos':bar.map(h=>'<i style="height:'+(s===1?h*20:2)+'px"></i>').join(''))+'</div><div class="row"><span>08:20</span><span>08:40</span><span>09:00</span><span>09:20</span></div>'+foot('Vuelta · 16:00',back),
+ header('ASFALTO · RV 4')+'<div class="row"><div class="reading"><span>Linderud · '+station+'</span><strong>'+road+'</strong></div><div class="reading"><b>Aire en origen '+temp+'</b><span>Viento '+wind+'</span></div></div>'+foot('A 3,2 km de Hasle','Fuera del trayecto')
+ ]
+ main.innerHTML=designs.map(([title,theme,desc],i)=>'<section><aside><small>0'+(i+1)+' · '+theme+'</small><h2>'+title+'</h2><p>'+desc+'</p></aside><article class="'+['a','b','c'][i]+'">'+widgets[i]+'</article></section>').join('')
+}
+nav.onclick=e=>{if(e.target.tagName==='BUTTON'){pick[e.target.dataset.i]=Number(e.target.dataset.j);render()}}
+render()
+</script></html>
