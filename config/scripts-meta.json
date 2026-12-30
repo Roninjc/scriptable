@@ -30,9 +30,9 @@
     "hash": "-337be84b"
   },
   "Git": {
-    "hash": "-4168fe5b",
-    "lastUpdated": "2026-12-30T11:30:57.397Z",
-    "version": "0.2.9",
+    "hash": "617f158f",
+    "lastUpdated": "2026-12-30T13:03:53.695Z",
+    "version": "0.2.10",
     "type": "helper"
   },
   "Shared frame": {
@@ -188,5 +188,11 @@
     "type": "helper",
     "hash": "1373cb48",
     "lastUpdated": "2026-12-30T11:30:57.397Z"
+  },
+  "Scriptable Manager": {
+    "version": "1.0.0",
+    "type": "script",
+    "hash": "6ad8e244",
+    "lastUpdated": "2026-12-30T13:03:53.695Z"
   }
 }

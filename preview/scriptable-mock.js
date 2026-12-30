@@ -243,6 +243,7 @@ function createRuntime(opts = {}, file = "Mock.js") {
     documentsDirectory: () => '/mock/Documents',
     joinPath: (a, b) => `${a}/${b}`,
     remove: p => { delete store[p] },
+    isDirectory: p => Object.keys(store).some(key => key.startsWith(p + "/")),
     fileExists: (p) => p in store || !!flagFile(p),
     readImage: (p) => {
       const f = flagFile(p)
@@ -304,6 +305,7 @@ function createRuntime(opts = {}, file = "Mock.js") {
     config: { runsInWidget: !opts.runsInApp, runsInApp: !!opts.runsInApp, widgetFamily: family },
     args: { widgetParameter, queryParameters: opts.queryParameters },
     Alert: opts.Alert,
+    Safari: opts.Safari,
     Script: { setWidget: (w) => { captured = w }, complete: () => {}, name: () => path.basename(file) },
     console: opts.console || console,
   }

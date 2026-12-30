@@ -128,6 +128,22 @@ async function choose(title, message, actions) {
   return actions[await alert.presentSheet()]
 }
 
+function publicNames(cfg, ...maps) {
+  const blocked = new Set(["ServersList", ...(cfg.PRIVATE_FILES || [])].flatMap(name => [fold(name), fold(name).replace(/\.js$/, "")]))
+  for (const map of maps) {
+    for (const name of Object.keys(map)) {
+      if (!types.includes(map[name]?.type)) blocked.add(fold(name))
+    }
+  }
+  return name => {
+    const key = fold(name)
+    if (blocked.has(key) || /[\\/:\x00-\x1f]|^\.|secret|password|token|private|credential|\.local$/i.test(name) ||
+        !name || name in Object.prototype) return false
+    return true
+  }
+}
+module.exports.publicNames = publicNames
+
 module.exports.runSync = run
 async function run(mode, sandbox) {
   const prompt = sandbox ? sandbox.choose : choose
@@ -183,19 +199,13 @@ async function run(mode, sandbox) {
   }
   const meta = JSON.parse(await blob(tree.tree.find(i => i.path === manifest)))
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) throw Error("Invalid manifest")
-  const blocked = new Set(["ServersList", ...(cfg.PRIVATE_FILES || [])].flatMap(name => [fold(name), fold(name).replace(/\.js$/, "")]))
-  for (const map of [meta, base]) {
-    for (const name of Object.keys(map)) {
-      if (!types.includes(map[name]?.type)) blocked.add(fold(name))
-    }
-  }
+  const allowed = publicNames(cfg, meta, base)
   const files = new Map()
   const names = new Map()
   function include(name) {
     if (sandbox && !sandbox.names.includes(name)) return false
     const key = fold(name)
-    if (blocked.has(key) || /[\\/:\x00-\x1f]|^\.|secret|password|token|private|credential|\.local$/i.test(name) ||
-        !name || name in Object.prototype) return false
+    if (!allowed(name)) return false
     if (names.has(key) && names.get(key) !== name) throw Error("Ambiguous name " + name)
     names.set(key, name)
     return true
