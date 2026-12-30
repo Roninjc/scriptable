@@ -6,7 +6,6 @@ const log = importModule("Logger").logger("Manager")
 const events = []
 const local = FileManager.local()
 const caches = [
-  ["Lista de compras", local.joinPath(local.documentsDirectory(), "local-shoppinglist.json")],
   ["Homelab", local.joinPath(local.libraryDirectory(), "homelab-v1.json")]
 ]
 
@@ -101,8 +100,7 @@ async function main() {
           ["Configurar URL de Homelab", "Servers healthz", "&setup=1"],
           ["Elegir fondo activo", "SetActiveBackground"],
           ["Gestionar fondos", "ManageBackgrounds"],
-          ["Generar fondos", "GenerateWidgetBackgrounds"],
-          ["Añadir o marcar compras", "Shopping actions"]
+          ["Generar fondos", "GenerateWidgetBackgrounds"]
         ]
         const j = await dialog(menu[i], "Homelab usa una URL privada HTTPS terminada en /v1/homelab.",
           actions.map(([label]) => label))

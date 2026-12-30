@@ -3,7 +3,7 @@ const assert = require("node:assert/strict")
 const { createRuntime } = require("../preview/scriptable-mock")
 const file = __dirname + "/../scripts/Scriptable Manager.js"
 const root = "/mock/Documents/"
-const shopping = root + "local-shoppinglist.json"
+const servers = "/mock/Library/homelab-v1.json"
 const location = root + "locationsCache 2026.json"
 
 async function run(answers, extra = {}) {
@@ -25,7 +25,7 @@ async function run(answers, extra = {}) {
     files: {
       [root + "config/config.json"]: JSON.stringify({PRIVATE_FILES:["Oculto.js"]}),
       [root + "config/scripts-meta.json"]: JSON.stringify({Sync:entry, Oculto:entry, ServersList:entry, token:entry, Personal:{}}),
-      [root + "Sync.js"]: "", [shopping]: "SECRETO", [location]: "SECRETO", ...extra
+      [root + "Sync.js"]: "", [servers]: "SECRETO", [location]: "SECRETO", ...extra
     }
   }, file)
   await runtime.load("manager", file).run()
@@ -47,7 +47,7 @@ test("solo borra la copia confirmada", async () => {
   for (const answer of [-1,0]) {
     const {store,text} = await run([4,0,answer,-1])
     assert.match(text,/confirmación/)
-    assert.equal(shopping in store, answer !== 0)
+    assert.equal(servers in store, answer !== 0)
     assert.equal(store[location],"SECRETO")
     assert.doesNotMatch(text,/SECRETO/)
   }
@@ -71,18 +71,8 @@ test("cancelar o elegir un script ausente no abre enlaces", async () => {
   assert.match(missing.text, /Script sin instalar/)
 })
 
-test("no borra directorios ni la otra caché", async () => {
-  const servers = "/mock/Library/homelab-v1.json"
-  const files = {[servers]:"copia", [shopping+"/dato"]:"privado"}
-  const failed = await run([4,0,0,-1], files)
+test("no borra directorios", async () => {
+  const failed = await run([4,0,0,-1], {[servers+"/dato"]:"privado"})
   assert.match(failed.text,/Operación fallida/)
-  assert.equal(failed.store[shopping],"SECRETO")
-  const result = await run([4,1,0,-1], files)
-  assert.equal(result.store[shopping],"SECRETO")
-  assert.equal(servers in result.store,false)
-})
-
-test("abre las acciones de compra instaladas", async () => {
-  const { urls } = await run([2, 4], { [root + "Shopping actions.js"]: "" })
-  assert.deepEqual(urls, ["scriptable:///run?scriptName=Shopping%20actions"])
+  assert.equal(failed.store[servers],"SECRETO")
 })

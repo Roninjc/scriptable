@@ -16,7 +16,6 @@ await (async function(FileManager, Keychain, Safari, importModule) {
     "docs/SetActiveBackground.js": "",
     "docs/ManageBackgrounds.js": "",
     "docs/GenerateWidgetBackgrounds.js": "",
-    "docs/local-shoppinglist.json": "",
     "lib/homelab-v1.json": ""
   }
   const fm = {

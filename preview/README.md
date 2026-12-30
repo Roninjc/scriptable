@@ -16,9 +16,8 @@ Approximate: fonts/text metrics and the image background (stubbed to the themed 
 
 Run `node preview/preview.js widgets/*.js --no-real` from the repository root.
 Open `preview/out/index.html`. For service scenarios alone, pass
-`"widgets/Shopping list.js" "widgets/Servers healthz.js"`.
-Fixtures cycle through success, empty shopping list with Homelab services down,
-and offline recovery from both existing cache formats. The simulated private
+`"widgets/Servers healthz.js"`. Fixtures cycle through success, Homelab services down,
+and offline recovery from the local cache. The simulated private
 endpoint uses example.invalid. Tests also cover first launch without a cache.
 
 Use `createRuntime(options).importModule('Cache')` for isolated helper tests.

@@ -28,7 +28,6 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 │   └── OnCall.js            # on-call shift / Focus mode helper, run from Shortcuts
 ├── widgets/
 │   ├── Servers healthz.js   # server health status widget
-│   ├── Shopping list.js     # Home Assistant shopping list widget
 │   └── Countries a year.js  # countries visited this year widget
 └── .githooks/
     └── pre-commit           # runs config/update-meta.js before every commit
@@ -43,7 +42,6 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 | Widget | What it does |
 | --- | --- |
 | **Servers healthz** | Displays Homelab status and metrics from a private HTTPS endpoint. Keeps the last sample offline. No notifications. |
-| **Shopping list** | Fetches the shopping list from Home Assistant and displays it; falls back to the last stored list with an offline indicator when there's no connection. |
 | **Countries a year** | Tracks the countries you've visited during the current year (stored in iCloud so it's shared across devices) and draws them as a calendar ring: each arc sits where those days really were, tinted with the country's flag color, with round flag badges, month ticks and a marker for today. |
 
 ### Scripts
@@ -144,8 +142,7 @@ Regenerate the standalone test with `sh tests/build-device.sh` after engine or t
 ## Shared widget helpers
 
 Install the six helpers together through Sync. Import by base name in Scriptable.
-Install the helpers before running updated widgets. Shopping list requires
-HomeAssistant, Settings, Cache and Theme. Servers healthz requires Settings
+Install the helpers before running updated widgets. Servers healthz requires Settings
 and Cache. Countries a year uses Logger and Theme and keeps its own iCloud
 recovery logic. Notifications is optional. Homelab alerts remain in Echobell.
 The service widgets use Cache.jsonFile(path, decode, encode) to preserve
@@ -212,20 +209,12 @@ Instala **Scriptable Manager** junto con los helpers Git, Cache y Logger mediant
 - **Scripts y versiones** comprueba qué archivos del catálogo local existen. La versión corresponde a la última sincronización y puede haber cambios locales. Se excluyen los nombres privados y las entradas sin tipo. Si falta la configuración, el inventario queda cerrado.
 - **Abrir Sync** delega la revisión y las actualizaciones en Sync. **Widgets y fondos** permite editar la URL HTTPS de Homelab desde Servers healthz, elegir el fondo activo con SetActiveBackground, gestionar fondos con ManageBackgrounds o generarlos con GenerateWidgetBackgrounds. Si falta un script, el gestor indica cuál instalar.
 - **Credenciales** consulta solo la presencia de claves en el llavero. No comprueba su validez.
-- **Caché y almacenamiento** indica si hay copias locales de compras y Homelab. Borrar una copia requiere confirmación y deja ese widget sin datos sin conexión hasta que se actualice. El gestor no examina ni borra historiales de ubicación.
+- **Caché y almacenamiento** indica si hay copias locales de Homelab. Borrar una copia requiere confirmación y deja ese widget sin datos sin conexión hasta que se actualice. El gestor no examina ni borra historiales de ubicación.
 - **Registros y diagnóstico** muestra el recuento de instalaciones y los últimos diez eventos de la sesión, sin persistir el registro.
 
 Ejecuta `node --test tests/*.test.js` para probar el menú con el simulador. En iOS, comprueba también que los enlaces abren los scripts instalados y que al cancelar el borrado se conserva la copia local.
 
-### Punto 6 · Shopping list en iOS
-
-Instala con Sync **Shopping list**, **Shopping actions** y **Scriptable Manager** junto con los helpers indicados arriba y SetWidgetBackground. Conserva el token de Keychain `haos`, el fondo configurado y la caché local `local-shoppinglist.json`. El sensor `sensor.shopping_list_items` debe devolver los nombres pendientes en `attributes.items` y corresponder a la lista de compras integrada de Home Assistant.
-
-El contador incluye todos los pendientes. El tamaño pequeño muestra una columna y abre `/todo` al tocarlo. Mediano y grande admiten dos columnas y ofrecen **Añadir / marcar** en línea. Toca el resto del widget para abrir Home Assistant. También puedes entrar desde **Scriptable Manager → Widgets y fondos → Añadir o marcar compras**.
-
-Al fallar la lectura se muestra la última copia con la antigüedad de la actualización del sensor. Sin copia aparece «Sin datos disponibles». El auxiliar consulta la lista en vivo para marcar y pide confirmación porque [Home Assistant](https://www.home-assistant.io/integrations/shopping_list/) completa todas las coincidencias del nombre. No hay cola offline. Si falla el envío, comprueba la lista antes de repetirlo. El widget refleja los cambios en la siguiente lectura de iOS.
-
-Para simular con datos ficticios ejecuta `node preview/preview.js "widgets/Shopping list.js" --size medium --no-real`. Repite con `small` y `large`. Las pruebas de acciones interceptan las solicitudes HTTP.
+La lista de compras se gestiona desde el widget de listas de Home Assistant. Si Sync muestra **Shopping list** o **Shopping actions** como **Removed upstream**, puedes archivar las copias locales tras revisar los cambios. La retirada conserva la caché local y las credenciales.
 
 ### Próximas iteraciones del punto 6
 
