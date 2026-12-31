@@ -1,0 +1,78 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Status · Conceptos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+nav,section,header,footer,.rooms,.line,span{display:flex;align-items:center;justify-content:space-between}
+nav{justify-content:start;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+nav div{border-radius:12px;background:#8882;padding:3px}
+button{font:600 12px Arial;border:0;border-radius:9px;padding:8px 10px;cursor:pointer;background:none;color:inherit}
+button[aria-pressed=true]{background:#29695f;color:white}
+section{border-top:1px solid #8884;padding:15px 0;gap:10px}
+aside{max-width:245px}aside b{font-size:12px;opacity:.6}h2{margin:6px 0;font-size:21px;letter-spacing:-.6px}p{line-height:1.45;opacity:.75;margin:0}
+article{width:338px;height:158px;border-radius:24px;padding:15px 16px;overflow:hidden;flex:none;color:#182739;--card:#ffffffdc;--muted:#536780;--accent:#087564;--warn:#a04b04;font-size:13px;letter-spacing:-.2px}
+.dark article{color:#fff;--card:#ffffff16;--muted:#c0d0dc;--accent:#5fe1be;--warn:#ffbd74}
+header{font-size:16px;font-weight:700}span{gap:6px}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+em{font:600 11px Arial;color:var(--accent);background:#199e821c;padding:5px 8px;border-radius:20px}
+.alert em{background:#ec971821;color:var(--warn)}
+.rooms{gap:10px;margin:10px 0}.room{flex:1}small{font-size:12px;color:var(--muted)}
+strong{font-size:26px;letter-spacing:-1px}footer{font-size:12px;font-weight:600}
+footer svg{color:var(--accent)}footer span+span svg{color:#eea517;fill:#ffbb2444}
+.a{background:linear-gradient(120deg,#fae7d4,#edebfa 60%,#d4e6fe);padding:13px}
+.dark .a{background:linear-gradient(120deg,#48332a,#282636 60%,#1e344a)}
+.a header,.a footer{padding:0 3px}.a header svg{color:#fa8a25;fill:currentColor;width:21px;height:21px}
+.a .room{background:var(--card);border-radius:16px;padding:10px 12px}
+.a .room svg{color:#ec8328}.a .room+.room svg{color:#489bea}
+.b{background:radial-gradient(ellipse at 100% 110%,#d9a383,transparent 61%),linear-gradient(130deg,#254d60,#618195 70%,#908ba1);color:white;--muted:white;--accent:#afffe3;--warn:#ffdf99;padding:15px 19px}
+.dark .b{background:radial-gradient(ellipse at 100% 110%,#755875,transparent 65%),linear-gradient(130deg,#0c1e2c,#215461)}
+.b header span{font-size:12px;letter-spacing:2px}.b em{background:#10203755}
+.b strong{font-size:40px;font-weight:300;letter-spacing:-2px}.b small{display:block;margin-top:2px}.b .room+.room{border-left:1px solid #fff5;padding-left:24px}
+.b footer,.c footer{border-top:1px solid #99aaba66;padding-top:9px}
+.c{background:#e7f1f3}.dark .c{background:#10232e}
+.c header svg{color:var(--accent)}.c .rooms{gap:20px;margin:13px 0}.c strong{font-size:23px}
+.track{margin-top:5px;height:4px;background:#8096a533;border-radius:4px}.track div{height:100%;border-radius:4px;background:var(--accent)}
+.large article{height:354px}.detail{margin-top:19px;border-top:1px solid #99aaba66;padding-top:10px}.detail .line{height:33px}.detail small{display:block;margin-top:10px}.warn{color:var(--warn)}
+.small article{width:158px;padding:13px}.small .rooms{margin:10px 0}.small .b strong{font-size:34px}.small footer{font-size:11px}.small span{gap:3px}.small .c .rooms{margin:13px 0}
+@media(max-width:590px){section{flex-direction:column;align-items:start}aside{max-width:none}h2{display:inline;margin-left:10px;font-size:17px}p{display:none}article{align-self:center;max-width:100%}button{padding:7px 8px}}
+</style>
+<nav></nav><main></main>
+<script>
+const paths={
+ home:'M2 11 12 2l10 9h-3v10h-5v-7h-4v7H5V11Z',
+ lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3M12 15v2',
+ bulb:'M9 18h6M10 21h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z',
+ temp:'M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0M12 9v9',
+ door:'M3 21h18M6 21V3h12v18M14 12h1',
+ battery:'M2 7h17v10H2ZM22 10v4M6 10v4M10 10v4M14 10v4',
+ pulse:'M2 12h5l3-8 4 16 3-8h5',
+ drop:'M12 2Q5 11 5 15a7 7 0 0 0 14 0q0-4-7-13Z'
+}
+const icon=k=>'<svg viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const designs=[
+ ['Apple Home','Dos tarjetas para comparar estancias. Los iconos distinguen el clima, la cerradura y las luces.'],
+ ['Minimalista','La temperatura en primer plano. El degradado simula el fondo de pantalla del iPhone.'],
+ ['Dashboard','Las barras muestran la humedad de cada estancia. El pie resume seguridad e iluminación.']
+]
+const options=[['Pequeño','Mediano','Grande'],['Claro','Oscuro'],['Normal','Avisos']]
+const choice=[1,0,1]
+const nav=document.querySelector('nav'),main=document.querySelector('main')
+function draw(){
+ const [size,dark,alert]=choice, small=size===0
+ main.className=[['small','medium','large'][size],dark?'dark':'',alert?'alert':''].join(' ')
+ nav.innerHTML=options.map((group,i)=>'<div>'+group.map((s,j)=>'<button data-i="'+i+'" data-j="'+j+'" aria-pressed="'+(choice[i]===j)+'">'+s+'</button>').join('')+'</div>').join('')
+ const badge='<em>'+(alert?'● 2 avisos':'● Todo bien')+'</em>'
+ const detail=size!==2?'':'<div class="detail">'+[
+ ['door','Puerta de entrada','Cerrada'],['door','Balcón',alert?'Sin datos':'Cerrado'],
+ ['battery','Baterías',alert?'1 baja':'En orden'],['bulb','Luces encendidas','2 de 4']
+ ].map(([k,n,v])=>'<div class="line"><span>'+icon(k)+n+'</span><b class="'+(['Sin datos','1 baja'].includes(v)?'warn':'')+'">'+v+'</b></div>').join('')+'<small>Actualizado a las 18:42</small></div>'
+ main.innerHTML=designs.map(([name,desc],i)=>{
+ const rooms=[['Cocina','22,4°',42],['Entrada','21,8°',39]].slice(0,small?1:2).map(([n,t,h])=>{
+ if(i===0)return '<div class="room"><div class="line"><small>'+n+'</small>'+icon('temp')+'</div><div class="line"><strong>'+t+'</strong><small>'+h+'%</small></div></div>'
+ if(i===1)return '<div class="room"><strong>'+t+'</strong><small>'+n+' · '+h+'%</small></div>'
+ return '<div class="room"><small>'+n+'</small><div class="line"><strong>'+t+'</strong><small><span>'+icon('drop')+h+'%</span></small></div><div class="track"><div style="width:'+h+'%"></div></div></div>'
+ }).join('')
+ return '<section><aside><b>0'+(i+1)+'</b><h2>'+name+'</h2><p>'+desc+'</p></aside><article class="'+['a','b','c'][i]+'"><header><span>'+(i===1?'CASA':icon(i?'pulse':'home')+(small?'':i?'Home Status':'Casa'))+'</span>'+badge+'</header><div class="rooms">'+rooms+'</div><footer><span>'+icon('lock')+'Bloqueada</span><span>'+icon('bulb')+(small?'2':'2 luces')+'</span></footer>'+detail+'</article></section>'
+ }).join('')
+}
+nav.onclick=e=>{if(e.target.tagName==='BUTTON'){choice[e.target.dataset.i]=+e.target.dataset.j;draw()}}
+draw()
+</script></html>
