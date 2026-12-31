@@ -233,15 +233,19 @@ Orden propuesto según utilidad diaria y posibilidad de reutilizar datos de Home
 
 ### Home Status en iOS
 
-Actualiza con Sync Home Status, Scriptable Manager, HomeAssistant, Cache, Settings, SetWidgetBackground y Theme. Usa el token existente del llavero `haos`. En **Scriptable Manager → Widgets y fondos → Configurar Home Status** escribe la dirección HTTPS de tu instancia sin la ruta del panel. Compruébala antes de continuar porque recibirá el token. El asistente consulta las entidades, propone una selección y permite editarla por nombre. Revisa las estancias y las luces agrupadas antes de guardar. También puedes importar el JSON anterior en el mismo campo.
+Actualiza con Sync Home Status, Scriptable Manager, HomeAssistant, Cache, Settings y SetWidgetBackground. Usa el token existente del llavero `haos`. En **Scriptable Manager → Widgets y fondos → Configurar Home Status** introduce solo el servidor HTTPS de confianza, sin ruta de panel. El widget verifica el sensor antes de guardar. Una instalación anterior reutiliza la dirección del JSON guardado. Si esa dirección ya no está disponible, corrígela en el gestor.
 
-```json
-{"base":"https://example.invalid","security":["lock.front","binary_sensor.front","binary_sensor.balcony"],"climate":["sensor.kitchen_temp","sensor.kitchen_humidity","sensor.hall_temp","sensor.hall_humidity"],"lights":["light.kitchen"],"batteries":["binary_sensor.lock_low","sensor.hall_battery"]}
+El ayudante de plantilla **Scriptable Home Status** reside en Home Assistant. Edita allí las entidades. El widget solo solicita `GET /api/states/sensor.scriptable_home_status`. El estado lleva el prefijo `v1:` seguido de un objeto JSON compacto. Ejemplo ficticio del formato interno del sensor, que no hay que pegar en el móvil.
+
+```text
+v1:{"lock":"locked","door":"off","since":null,"balcony":"off","climate":[22.4,42,21.8,39],"lights":[1,0,0,1],"batteries":[0,0]}
 ```
 
-Respeta el orden del ejemplo. Usa temperaturas en °C y humedad en %. La primera batería corresponde a la cerradura. Se admiten indicadores binarios de batería baja y porcentajes inferiores al 20 %. Elige luces individuales sin duplicar grupos. Los identificadores se guardan en el llavero. El diseño minimalista usa un degradado claro u oscuro por defecto. El parámetro del widget permite elegir un fondo personalizado. Para mantener el contraste con el texto blanco, elige una imagen o un color oscuro.
+`since` indica la apertura en segundos Unix. El clima contiene temperatura en °C y humedad en % de cocina y entrada, respectivamente. Las luces y las alertas de batería usan 1, 0 o null si no hay datos. La primera batería corresponde a la cerradura. El ayudante marca los porcentajes inferiores al 20 %. Mantén el estado dentro de 255 caracteres.
 
-El widget consulta los estados en memoria y conserva solo el resumen en caché local. Solicita refresco cada 15 minutos, sujeto a iOS. Al tocarlo abre el panel `/dashboard-tablet`. El rojo indica atasco o entrada abierta al menos cinco minutos. El ámbar incluye datos incompletos, aperturas, batería baja y humedad inferior al 30 %. Sin conexión muestra la antigüedad de la copia. No sustituye las alarmas de Home Assistant.
+El diseño minimalista usa un degradado claro u oscuro por defecto. El parámetro del widget permite elegir un fondo personalizado. Para mantener el contraste con el texto blanco, elige una imagen o un color oscuro.
+
+El widget conserva el último resumen válido en caché local. Solicita refresco cada 15 minutos, sujeto a iOS. Al tocarlo abre el panel `/dashboard-tablet`. El rojo indica atasco o entrada abierta al menos cinco minutos. El ámbar incluye datos incompletos, aperturas, batería baja y humedad inferior al 30 %. Sin conexión muestra la antigüedad de la copia. No sustituye las alarmas de Home Assistant.
 
 Ejecuta `node preview/home-status.js` y abre `preview/out/home-status.html` para comparar tamaños, temas y escenarios ficticios.
 

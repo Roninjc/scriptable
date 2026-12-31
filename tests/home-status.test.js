@@ -32,12 +32,12 @@ test("una lectura, sin persistir el inventario, puerta y cerrojo independientes"
   const result = await runWidget(file,{...mock,family:"large",request(req) {
     requests.push([req.method,req.url.split("/api/")[1]])
     const {body} = mock.request(req)
-    body[1].state = "on"
-    body[1].last_changed = new Date(Date.now()-400000).toISOString()
-    body.push({entity_id:"person.private",state:"private"})
+    const value = JSON.parse(body.state.slice(3))
+    body.state = "v1:"+JSON.stringify({...value,door:"on",since:Math.floor(Date.now()/1000)-400})
+    body.attributes = {other:"private"}
     return {body}
   }})
-  assert.deepEqual(requests,[["GET","states"]])
+  assert.deepEqual(requests,[["GET","states/sensor.scriptable_home_status"]])
   assert.match(result.html,/Entrada abierta/)
   assert.match(result.html,/Bloqueada/)
   assert.doesNotMatch(JSON.stringify(result.store),/private|lock.demo/)
@@ -71,26 +71,13 @@ test("el gestor guarda la configuración válida y descarta cambios inválidos",
   assert.equal(opts.keychain.get(key),saved)
 })
 
-test("sugiere entidades desde el servidor y permite cancelar", async()=>{
-  const security=["lock.front","binary_sensor.front_contact","binary_sensor.balcony_contact"]
-  const climate=["sensor.kitchen_temperature","sensor.kitchen_humidity","sensor.entrance_temperature","sensor.entrance_humidity"]
-  const ids=[...security,...climate,"light.kitchen","binary_sensor.lock_battery"]
-  for(const choice of [-1,0]){
-    const keychain=new Map([["haos","demo"]])
-    class Alert {
-      addAction(){} addCancelAction(){} addTextField(){}
-      presentAlert(){return 0}
-      presentSheet(){return choice}
-      textFieldValue(){return "example.invalid/"}
-    }
-    const calls=[]
-    await runWidget(file,{Alert,keychain,runsInApp:true,request(req){
-      calls.push(req.url)
-      return {body:ids.map(entity_id=>({entity_id,state:"off"}))}
-    }})
-    assert.ok(calls.length && calls.every(url=>url==="https://example.invalid/api/states"))
-    const raw=keychain.get("home.status.entities")
-    if(choice<0) assert.equal(raw,undefined)
-    else assert.deepEqual(JSON.parse(raw),{base:"https://example.invalid",security,climate,lights:["light.kitchen"],batteries:["binary_sensor.lock_battery"]})
+test("acepta el servidor anterior y rechaza resúmenes incompletos",async()=>{
+  const opts = fixtures()
+  opts.keychain.set("home.status.entities",JSON.stringify({base:"https://example.invalid",lights:["light.old"]}))
+  assert.match((await runWidget(file,opts)).html,/Todo bien/)
+  for (const state of ["unavailable","unknown","v1:{}","v2:{}","v1:bad"]) {
+    const request = () => ({body:{entity_id:"sensor.scriptable_home_status",state}})
+    assert.match((await runWidget(file,{...opts,request})).html,/Sin datos/)
+    assert.match((await runWidget(file,{...fixtures(2),request})).html,/Sin conexión/)
   }
 })

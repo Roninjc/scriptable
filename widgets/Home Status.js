@@ -13,139 +13,58 @@ const side = small ? 12 : 18
 widget.setPadding(small ? 12 : 14, side, small ? 12 : 14, side)
 widget.refreshAfterDate = new Date(Date.now() + 900000)
 
-function parse(raw) {
-  const ids = JSON.parse(raw)
-  if (!/^https:\/\/[a-z0-9.-]+(:[0-9]+)?$/i.test(ids.base)) throw Error()
-  for (const [field, length] of Object.entries({security:3, climate:4, lights:0, batteries:0})) {
-    const group = ids[field]
-    if (!Array.isArray(group) || !group.length || (length && group.length !== length) ||
-        new Set(group).size !== group.length || !group.every(id => typeof id === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(id))) throw Error()
+const entity = "sensor.scriptable_home_status"
+
+function server(raw) {
+  // Older installs kept the server alongside the complete entity inventory.
+  const input = raw.trim()
+  const base = input.startsWith("{") ? JSON.parse(input).base : input
+  const url = (/^https:\/\//i.test(base) ? base : "https://" + base).replace(/\/+$/, "")
+  if (!/^https:\/\/[a-z0-9.-]+(:[0-9]+)?$/i.test(url)) throw Error("Dirección HTTPS inválida")
+  return url
+}
+
+async function snapshot(base) {
+  const response = await importModule("HomeAssistant").client(base).state(entity)
+  if (response.entity_id !== entity || !response.state?.startsWith("v1:")) throw Error("Sensor no disponible")
+  const s = JSON.parse(response.state.slice(3))
+  const binary = v => [null,"on","off"].includes(v)
+  function flags(values) {
+    if (!Array.isArray(values) || !values.length || !values.every(v=>[null,0,1].includes(v))) throw Error("Datos inválidos")
+    return values.map(v=>v===null ? null : v ? "on" : "off")
   }
-  return ids
-}
-
-async function menu(title, message, options) {
-  const a = new Alert()
-  a.title = title
-  a.message = message
-  for (const item of options) a.addAction(item)
-  a.addCancelAction(options.length ? "Cancelar" : "Cerrar")
-  return options.length ? a.presentSheet() : a.presentAlert()
-}
-
-async function chooseEntities(base, saved) {
-  const states = await importModule("HomeAssistant").client(base).states()
-  const names = new Map(states.map(s=>[s.entity_id,s.attributes?.friendly_name || s.entity_id]))
-  const label = id => names.get(id) || "Sin seleccionar"
-  const candidates = (domain,pattern) => states.filter(s =>
-    s.entity_id.startsWith(domain+".") && (!pattern ||
-      pattern.test([s.entity_id,s.attributes?.device_class,label(s.entity_id)].join(" ")))
-  ).map(s=>s.entity_id)
-  const doors = candidates("binary_sensor",/contact|opening|\bdoor\b|window|apertura/i)
-  const temps = candidates("sensor",/temperature|temperatura/i)
-  const humidity = candidates("sensor",/humidity|humedad/i)
-  const batteries = [...candidates("binary_sensor",/battery|batería/i),...candidates("sensor",/battery|batería/i)]
-  const lights = candidates("light")
-  const roles = [
-    ["Cerradura",candidates("lock"),/entrada|entrance|front/i],
-    ["Puerta de entrada",doors,/entrada|entrance|front/i],
-    ["Balcón",doors,/balc[oó]n|balcony/i],
-    ["Temperatura cocina",temps,/cocina|kitchen|higrometer_1/i],
-    ["Humedad cocina",humidity,/cocina|kitchen|higrometer_1/i],
-    ["Temperatura entrada",temps,/entrada|entrance|higrometer_2/i],
-    ["Humedad entrada",humidity,/entrada|entrance|higrometer_2/i],
-    ["Batería de cerradura",batteries,/lock|cerradura/i]
-  ]
-  const previous = saved ? [...saved.security,...saved.climate,saved.batteries[0]] : []
-  const selected = roles.map(([,list,match],i) => list.includes(previous[i]) ? previous[i] :
-    list.find(id=>match.test(id+" "+label(id))) || (list.length===1 ? list[0] : null))
-  const groups = [
-    new Set(lights.filter(id=>saved ? saved.lights.includes(id) : !["unavailable","unknown"].includes(states.find(s=>s.entity_id===id).state))),
-    new Set(batteries.filter(id=>saved ? saved.batteries.includes(id) : /^binary_sensor\..*door|^sensor\.higrometer/i.test(id)))
-  ]
-  while (true) {
-    const options = roles.map(([name],i)=>name+" · "+label(selected[i]))
-    options.push("Luces · "+groups[0].size,"Otras baterías · "+[...groups[1]].filter(id=>id!==selected[7]).length)
-    const choice = await menu("Revisar Home Status","Comprueba las sugerencias. Toca una fila para cambiarla.",["Guardar selección",...options])
-    if (choice<0) return
-    if (choice===0) {
-      if (selected.some(id=>!id) || new Set(selected).size!==8 || !groups[0].size) {
-        await menu("Selección incompleta","Elige una entidad distinta por fila y al menos una luz.",[])
-        continue
-      }
-      return {base,security:selected.slice(0,3),climate:selected.slice(3,7),
-        lights:[...groups[0]],batteries:[selected[7],...[...groups[1]].filter(id=>id!==selected[7])]}
-    }
-    const index = choice-1
-    if (index<roles.length) {
-      const [title,list] = roles[index]
-      const broad = candidates(index===0?"lock":index<3?"binary_sensor":"sensor")
-      if (index===7) broad.push(...candidates("binary_sensor"))
-      const ids = [...new Set([...list,...broad])]
-      const pick = await menu(title,"Primero aparecen las coincidencias.",ids.map(id=>label(id)+" · "+id))
-      if (ids[pick]) selected[index]=ids[pick]
-    } else {
-      const ids = index===8 ? lights : batteries.filter(id=>id!==selected[7])
-      const set = groups[index-8]
-      const draft = new Set(set)
-      while (true) {
-        const pick = await menu(index===8?"Luces":"Otras baterías","Toca para activar o desactivar.",["Listo",...ids.map(id=>(draft.has(id)?"✓ ":"")+label(id)+" · "+id)])
-        if (pick<0) break
-        if (!pick) { groups[index-8]=draft; break }
-        const id = ids[pick-1]
-        if (draft.has(id)) draft.delete(id)
-        else draft.add(id)
-      }
-    }
+  if (![null,"locked","unlocked","jammed"].includes(s.lock) || !binary(s.door) || !binary(s.balcony) ||
+      !(s.since===null || Number.isFinite(s.since)) || !Array.isArray(s.climate) || s.climate.length!==4 ||
+      !s.climate.every(v=>v===null || Number.isFinite(v))) throw Error("Resumen inválido")
+  return {
+    at: Date.now(), lock:s.lock, door:s.door, balcony:s.balcony,
+    since:s.since===null ? null : s.since*1000, climate:s.climate,
+    lights:flags(s.lights), batteries:flags(s.batteries)
   }
 }
 
 async function setup() {
-  const previous = secret.get(key)
-  const saved = previous ? parse(previous) : null
   const alert = new Alert()
   alert.title = "Home Status"
-  alert.message = "Indica tu servidor de confianza. Recibirá el token haos para leer las entidades. También puedes pegar la configuración anterior."
-  alert.addTextField("https://tu-servidor",saved?.base || "")
-  alert.addAction("Continuar")
+  alert.message = "Introduce solo el servidor HTTPS de confianza. Se usará el token haos para comprobar el sensor."
+  let current = ""
+  try { current = server(secret.get(key)) } catch {}
+  alert.addTextField("https://tu-servidor",current)
+  alert.addAction("Comprobar y guardar")
   alert.addCancelAction("Cancelar")
   if (await alert.presentAlert() !== 0) return
-  const input = alert.textFieldValue(0).trim()
   try {
-    let raw = input
-    if (!input.startsWith("{")) {
-      if (!secret.get("haos")) return menu("Falta el token haos","Configura el acceso a Home Assistant en el llavero.",[])
-      const base = ("https://" + input.replace(/^https:\/\//i,"")).replace(/\/+$/,"")
-      if (!/^https:\/\/[a-z0-9.-]+(:[0-9]+)?$/i.test(base)) return menu("Dirección inválida","Usa solo el servidor HTTPS, sin la ruta del panel.",[])
-      const ids = await chooseEntities(base,saved?.base===base?saved:null)
-      if (!ids) return
-      raw = JSON.stringify(ids)
-    }
-    parse(raw)
+    const base = server(alert.textFieldValue(0))
+    const sample = await snapshot(base)
     cache.clear()
-    secret.set(key,raw)
+    secret.set(key,base)
+    cache.write(sample)
   } catch {
-    await menu("No se pudo configurar Home Status","Revisa la dirección, la conexión, el token haos o el JSON importado.",[])
-  }
-}
-async function snapshot(ids) {
-  const states = await importModule("HomeAssistant").client(ids.base).states()
-  const map = new Map(states.map(s => [s.entity_id, s]))
-  const read = id => map.get(id)?.state
-  const binary = id => ["on","off"].includes(read(id)) ? read(id) : null
-  const numeric = id => {
-    const value = read(id)
-    return typeof value === "string" && value.trim() && Number.isFinite(Number(value)) ? Number(value) : null
-  }
-  const [lock, door, balcony] = ids.security
-  const bolt = read(lock)
-  return {
-    at: Date.now(), lock: ["locked","unlocked","jammed"].includes(bolt) ? bolt : null,
-    door: binary(door), since: Date.parse(map.get(door)?.last_changed) || null,
-    balcony: binary(balcony), climate: ids.climate.map(numeric),
-    lights: ids.lights.map(binary),
-    batteries: ids.batteries.map(id => id.startsWith("binary_sensor.") ? binary(id) :
-      numeric(id) === null ? null : numeric(id) < 20 ? "on" : "off")
+    const error = new Alert()
+    error.title = "No se pudo configurar Home Status"
+    error.message = "Comprueba la dirección, el token haos y la disponibilidad de " + entity + "."
+    error.addAction("Cerrar")
+    await error.presentAlert()
   }
 }
 
@@ -273,9 +192,9 @@ if (!secret.get(key)) {
 } else {
   let result
   try {
-    const ids = parse(secret.get(key))
-    widget.url = ids.base + "/dashboard-tablet"
-    result = await cache.get(60000, () => snapshot(ids))
+    const base = server(secret.get(key))
+    widget.url = base + "/dashboard-tablet"
+    result = await cache.get(60000, () => snapshot(base))
   } catch {}
   if (result) draw(result.value, result.offline)
   else label(widget, "Home Assistant · Sin datos", 14).lineLimit = 2
