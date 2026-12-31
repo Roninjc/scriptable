@@ -233,7 +233,7 @@ Orden propuesto según utilidad diaria y posibilidad de reutilizar datos de Home
 
 ### Home Status en iOS
 
-Actualiza con Sync Home Status, Scriptable Manager, HomeAssistant, Cache, Settings, SetWidgetBackground y Theme. Usa el token existente del llavero `haos`. En **Scriptable Manager → Widgets y fondos → Configurar Home Status** pega un JSON de confianza en una línea. Comprueba el servidor HTTPS antes de guardar porque recibirá el token.
+Actualiza con Sync Home Status, Scriptable Manager, HomeAssistant, Cache, Settings, SetWidgetBackground y Theme. Usa el token existente del llavero `haos`. En **Scriptable Manager → Widgets y fondos → Configurar Home Status** escribe la dirección HTTPS de tu instancia sin la ruta del panel. Compruébala antes de continuar porque recibirá el token. El asistente consulta las entidades, propone una selección y permite editarla por nombre. Revisa las estancias y las luces agrupadas antes de guardar. También puedes importar el JSON anterior en el mismo campo.
 
 ```json
 {"base":"https://example.invalid","security":["lock.front","binary_sensor.front","binary_sensor.balcony"],"climate":["sensor.kitchen_temp","sensor.kitchen_humidity","sensor.hall_temp","sensor.hall_humidity"],"lights":["light.kitchen"],"batteries":["binary_sensor.lock_low","sensor.hall_battery"]}
@@ -260,7 +260,7 @@ Para los pequeños usa `top/left`, `middle/right` u otra combinación de fila y 
 
 ### Ride Today · Oslo
 
-Instala Ride Today con Sync junto a Settings, Cache, SetWidgetBackground y BackgroundConfig. En **Scriptable Manager → Widgets y fondos → Configurar Ride Today** pega dos puntos aproximados en orden casa, trabajo. Ejemplo ficticio `[[59.90,10.80],[59.92,10.80]]`. Se guardan en el llavero. MET Norway recibe las coordenadas para consultar los pronósticos y avisos. El parámetro del widget sigue reservado al fondo global o personalizado.
+Instala Ride Today con Sync junto a Settings, Cache, SetWidgetBackground y BackgroundConfig. En **Scriptable Manager → Widgets y fondos → Configurar Ride Today** pega la ubicación de casa en el primer campo y la del trabajo en el segundo. Se admiten coordenadas de Oslo como `59,90; 10,80`, `59.90° N, 10.80° E`, grados con minutos y segundos o enlaces de Maps con coordenadas. Si el enlace es corto o solo contiene el nombre de un lugar, copia las coordenadas del marcador. Para importar el JSON anterior, pégalo entero en el primer campo. Se guardan en el llavero. MET Norway recibe las coordenadas para consultar los pronósticos y avisos. El parámetro del widget sigue reservado al fondo global o personalizado.
 
 De lunes a viernes compara las 08:30 y las 16:00 en hora de Oslo. Tras la salida muestra ahora y la vuelta. Después del trabajo muestra ahora y la próxima ida. Los fines de semana compara ahora y dentro de una hora. El pequeño muestra la primera columna. El grande añade rachas y radar de una hora. Tocar abre el script y consulta las fuentes cuya caché ha caducado. iOS decide cuándo refrescar la pantalla de inicio.
 

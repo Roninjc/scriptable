@@ -24,27 +24,110 @@ function parse(raw) {
   return ids
 }
 
-async function setup() {
-  const alert = new Alert()
-  alert.title = "Home Status"
-  alert.message = "Pega la configuración JSON de entidades. Se guarda en el llavero."
-  alert.addTextField("JSON", secret.get(key) || "")
-  alert.addAction("Guardar")
-  alert.addCancelAction("Cancelar")
-  if (await alert.presentAlert() !== 0) return
-  const raw = alert.textFieldValue(0)
-  try {
-    parse(raw)
-    cache.clear()
-    secret.set(key, raw)
-  } catch {
-    const error = new Alert()
-    error.title = "No se pudo guardar. Revisa la configuración."
-    error.addAction("Cerrar")
-    await error.presentAlert()
+async function menu(title, message, options) {
+  const a = new Alert()
+  a.title = title
+  a.message = message
+  for (const item of options) a.addAction(item)
+  a.addCancelAction(options.length ? "Cancelar" : "Cerrar")
+  return options.length ? a.presentSheet() : a.presentAlert()
+}
+
+async function chooseEntities(base, saved) {
+  const states = await importModule("HomeAssistant").client(base).states()
+  const names = new Map(states.map(s=>[s.entity_id,s.attributes?.friendly_name || s.entity_id]))
+  const label = id => names.get(id) || "Sin seleccionar"
+  const candidates = (domain,pattern) => states.filter(s =>
+    s.entity_id.startsWith(domain+".") && (!pattern ||
+      pattern.test([s.entity_id,s.attributes?.device_class,label(s.entity_id)].join(" ")))
+  ).map(s=>s.entity_id)
+  const doors = candidates("binary_sensor",/contact|opening|\bdoor\b|window|apertura/i)
+  const temps = candidates("sensor",/temperature|temperatura/i)
+  const humidity = candidates("sensor",/humidity|humedad/i)
+  const batteries = [...candidates("binary_sensor",/battery|batería/i),...candidates("sensor",/battery|batería/i)]
+  const lights = candidates("light")
+  const roles = [
+    ["Cerradura",candidates("lock"),/entrada|entrance|front/i],
+    ["Puerta de entrada",doors,/entrada|entrance|front/i],
+    ["Balcón",doors,/balc[oó]n|balcony/i],
+    ["Temperatura cocina",temps,/cocina|kitchen|higrometer_1/i],
+    ["Humedad cocina",humidity,/cocina|kitchen|higrometer_1/i],
+    ["Temperatura entrada",temps,/entrada|entrance|higrometer_2/i],
+    ["Humedad entrada",humidity,/entrada|entrance|higrometer_2/i],
+    ["Batería de cerradura",batteries,/lock|cerradura/i]
+  ]
+  const previous = saved ? [...saved.security,...saved.climate,saved.batteries[0]] : []
+  const selected = roles.map(([,list,match],i) => list.includes(previous[i]) ? previous[i] :
+    list.find(id=>match.test(id+" "+label(id))) || (list.length===1 ? list[0] : null))
+  const groups = [
+    new Set(lights.filter(id=>saved ? saved.lights.includes(id) : !["unavailable","unknown"].includes(states.find(s=>s.entity_id===id).state))),
+    new Set(batteries.filter(id=>saved ? saved.batteries.includes(id) : /^binary_sensor\..*door|^sensor\.higrometer/i.test(id)))
+  ]
+  while (true) {
+    const options = roles.map(([name],i)=>name+" · "+label(selected[i]))
+    options.push("Luces · "+groups[0].size,"Otras baterías · "+[...groups[1]].filter(id=>id!==selected[7]).length)
+    const choice = await menu("Revisar Home Status","Comprueba las sugerencias. Toca una fila para cambiarla.",["Guardar selección",...options])
+    if (choice<0) return
+    if (choice===0) {
+      if (selected.some(id=>!id) || new Set(selected).size!==8 || !groups[0].size) {
+        await menu("Selección incompleta","Elige una entidad distinta por fila y al menos una luz.",[])
+        continue
+      }
+      return {base,security:selected.slice(0,3),climate:selected.slice(3,7),
+        lights:[...groups[0]],batteries:[selected[7],...[...groups[1]].filter(id=>id!==selected[7])]}
+    }
+    const index = choice-1
+    if (index<roles.length) {
+      const [title,list] = roles[index]
+      const broad = candidates(index===0?"lock":index<3?"binary_sensor":"sensor")
+      if (index===7) broad.push(...candidates("binary_sensor"))
+      const ids = [...new Set([...list,...broad])]
+      const pick = await menu(title,"Primero aparecen las coincidencias.",ids.map(id=>label(id)+" · "+id))
+      if (ids[pick]) selected[index]=ids[pick]
+    } else {
+      const ids = index===8 ? lights : batteries.filter(id=>id!==selected[7])
+      const set = groups[index-8]
+      const draft = new Set(set)
+      while (true) {
+        const pick = await menu(index===8?"Luces":"Otras baterías","Toca para activar o desactivar.",["Listo",...ids.map(id=>(draft.has(id)?"✓ ":"")+label(id)+" · "+id)])
+        if (pick<0) break
+        if (!pick) { groups[index-8]=draft; break }
+        const id = ids[pick-1]
+        if (draft.has(id)) draft.delete(id)
+        else draft.add(id)
+      }
+    }
   }
 }
 
+async function setup() {
+  const previous = secret.get(key)
+  const saved = previous ? parse(previous) : null
+  const alert = new Alert()
+  alert.title = "Home Status"
+  alert.message = "Indica tu servidor de confianza. Recibirá el token haos para leer las entidades. También puedes pegar la configuración anterior."
+  alert.addTextField("https://tu-servidor",saved?.base || "")
+  alert.addAction("Continuar")
+  alert.addCancelAction("Cancelar")
+  if (await alert.presentAlert() !== 0) return
+  const input = alert.textFieldValue(0).trim()
+  try {
+    let raw = input
+    if (!input.startsWith("{")) {
+      if (!secret.get("haos")) return menu("Falta el token haos","Configura el acceso a Home Assistant en el llavero.",[])
+      const base = ("https://" + input.replace(/^https:\/\//i,"")).replace(/\/+$/,"")
+      if (!/^https:\/\/[a-z0-9.-]+(:[0-9]+)?$/i.test(base)) return menu("Dirección inválida","Usa solo el servidor HTTPS, sin la ruta del panel.",[])
+      const ids = await chooseEntities(base,saved?.base===base?saved:null)
+      if (!ids) return
+      raw = JSON.stringify(ids)
+    }
+    parse(raw)
+    cache.clear()
+    secret.set(key,raw)
+  } catch {
+    await menu("No se pudo configurar Home Status","Revisa la dirección, la conexión, el token haos o el JSON importado.",[])
+  }
+}
 async function snapshot(ids) {
   const states = await importModule("HomeAssistant").client(ids.base).states()
   const map = new Map(states.map(s => [s.entity_id, s]))

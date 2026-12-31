@@ -70,3 +70,27 @@ test("el gestor guarda la configuración válida y descarta cambios inválidos",
   await setup()
   assert.equal(opts.keychain.get(key),saved)
 })
+
+test("sugiere entidades desde el servidor y permite cancelar", async()=>{
+  const security=["lock.front","binary_sensor.front_contact","binary_sensor.balcony_contact"]
+  const climate=["sensor.kitchen_temperature","sensor.kitchen_humidity","sensor.entrance_temperature","sensor.entrance_humidity"]
+  const ids=[...security,...climate,"light.kitchen","binary_sensor.lock_battery"]
+  for(const choice of [-1,0]){
+    const keychain=new Map([["haos","demo"]])
+    class Alert {
+      addAction(){} addCancelAction(){} addTextField(){}
+      presentAlert(){return 0}
+      presentSheet(){return choice}
+      textFieldValue(){return "example.invalid/"}
+    }
+    const calls=[]
+    await runWidget(file,{Alert,keychain,runsInApp:true,request(req){
+      calls.push(req.url)
+      return {body:ids.map(entity_id=>({entity_id,state:"off"}))}
+    }})
+    assert.ok(calls.length && calls.every(url=>url==="https://example.invalid/api/states"))
+    const raw=keychain.get("home.status.entities")
+    if(choice<0) assert.equal(raw,undefined)
+    else assert.deepEqual(JSON.parse(raw),{base:"https://example.invalid",security,climate,lights:["light.kitchen"],batteries:["binary_sensor.lock_battery"]})
+  }
+})

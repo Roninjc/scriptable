@@ -22,31 +22,71 @@ function parse(raw) {
     p[0] >= 59.82 && p[0] <= 60.02 && p[1] >= 10.65 && p[1] <= 10.95)) throw Error()
   return points.map(([lat,lon]) => "lat=" + lat.toFixed(4) + "&lon=" + lon.toFixed(4))
 }
-async function setup() {
-  const a = new Alert()
-  a.title = "Ride Today · Oslo"
-  a.message = "Coordenadas de casa y trabajo en JSON. Se enviarán a MET Norway."
-  a.addTextField("[[lat,lon],[lat,lon]]",secret.get(key) || "")
-  a.addAction("Guardar")
-  a.addCancelAction("Cancelar")
-  if (await a.presentAlert() === 0) {
-    const raw = a.textFieldValue(0)
-    try {
-      parse(raw)
-      // Invalidate endpoint caches when the private route changes.
-      for (const id of ["forecast","alerts","radar"]) {
-        for (const i of [0,1]) cache.entry("ride-" + id + i).clear()
-      }
-      secret.set(key,raw)
-    } catch {
-      const error = new Alert()
-      error.title = "Revisa las dos ubicaciones de Oslo"
-      error.addAction("Cerrar")
-      await error.presentAlert()
+// Apple Maps may use a decimal comma, hemisphere letters, or a URL-encoded pin.
+function point(input) {
+  let text = input.trim().replace(/[−–]/g,"-")
+  if (/^https?:/i.test(text)) {
+    const params = text.split("?")[1]?.split("#")[0].split("&") || []
+    const fields = {}
+    for (const part of params) {
+      const [k,v] = part.split("=")
+      if (v) fields[k.toLowerCase()] = decodeURIComponent(v.replace(/\+/g," "))
     }
+    text = fields.coordinate || fields.destination || fields.daddr || fields.ll || fields.q || ""
   }
+  const dms = [...text.matchAll(/(\d+)\s*°\s*(\d+)\s*['′’]\s*(\d+(?:[.,]\d+)?)\s*["″”]?\s*([NSEWØ])/gi)]
+  if (dms.length === 2) {
+    return dms.map(([,d,m,s,h]) => {
+      const seconds = Number(s.replace(",","."))
+      if (+m>=60 || seconds>=60) throw Error()
+      return (+d + m/60 + seconds/3600) * (/[SW]/i.test(h) ? -1 : 1)
+    })
+  }
+  const match = text.match(/^\s*\(?\s*([+-]?\d{1,3}(?:[.,]\d+)?)\s*°?\s*[Nn]?\s*[,;\s]\s*([+-]?\d{1,3}(?:[.,]\d+)?)\s*°?\s*[EeØø]?\s*\)?\s*$/)
+  if (!match) throw Error()
+  return match.slice(1).map(n => Number(n.replace(",",".")))
 }
 
+async function setup() {
+  const saved = JSON.parse(secret.get(key) || "[[],[]]")
+  let values = saved.map(p=>p.join(", "))
+  let message = "Casa arriba y trabajo abajo. Pega coordenadas o enlaces con un marcador. MET Norway recibirá ambos puntos."
+  while (true) {
+    const a = new Alert()
+    a.title = "Ride Today · Oslo"
+    a.message = message
+    a.addTextField("Casa · latitud, longitud",values[0])
+    a.addTextField("Trabajo · latitud, longitud",values[1])
+    a.addAction("Guardar")
+    a.addCancelAction("Cancelar")
+    if (await a.presentAlert() !== 0) return
+    values = [a.textFieldValue(0),a.textFieldValue(1)]
+    let raw
+    let field = "Casa"
+    try {
+      if (values[0].trim().startsWith("[[")) {
+        raw = values[0]
+        parse(raw)
+      } else {
+        const points = values.map((v,i)=>{
+          field = i ? "Trabajo" : "Casa"
+          const p = point(v)
+          parse(JSON.stringify([p,p]))
+          return p
+        })
+        raw = JSON.stringify(points)
+      }
+    } catch {
+      message = field + " · Copia las coordenadas del marcador de Oslo (p. ej. 59,90; 10,80). Los enlaces acortados sin coordenadas no sirven."
+      continue
+    }
+    for (const id of ["forecast","alerts","radar"]) {
+      for (const i of [0,1]) cache.entry("ride-" + id + i).clear()
+    }
+    secret.set(key,raw)
+    return
+  }
+}
 // Match local calendar slots across daylight saving changes.
 const clock = new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Oslo",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})
 function local(t) {
