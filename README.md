@@ -55,7 +55,7 @@ Scriptable runs every script from a single flat iCloud folder. This repo organis
 | **DownloadFlags** | Caches the round flag icons (from `assets/flags/` in this repo) for every country in your location stores, so *Countries a year* can draw them offline. Run with the text `all` from Shortcuts to cache every flag. Needs the GitHub token in the Keychain. |
 | **Sync** | Review local and remote changes together. |
 | **McParking** | MC parking finder for Oslo, triggered from iOS Shortcuts with `{ lat, lng }` to find the nearest spots, or `{ action: "update" }` to refresh its cache from the Oslo geodata API. |
-| **OnCall** | Manages on-call shifts. Called from Shortcuts with the current Focus mode; checks the calendar for on-call events and returns the Focus mode to activate. |
+| **OnCall** | [Guardias, concentración y widget](#oncall) |
 
 ### Helpers
 
@@ -273,3 +273,27 @@ De lunes a viernes compara las 08:30 y las 16:00 en hora de Oslo. Tras la salida
 El aviso orientativo de posible hielo considera aire a 3 °C o menos, superficie a 1 °C o menos, nieve, aguanieve o avisos de hielo. Las rachas se destacan desde 12 m/s. Son criterios de diseño. Ninguna lectura garantiza la seguridad del recorrido. Consulta los [detalles de las fuentes](preview/ride-today.md).
 
 Para simular sin red ejecuta `node preview/home-status.js --ride` y abre `preview/out/ride-today.html`.
+
+## OnCall
+
+Ejecuta OnCall en Scriptable para autorizar Calendario y comprobar la vista del widget. Usa el calendario On-Call y eventos de día completo cuyo título contiene «Jesus On-Call». Cada evento representa siete días desde las 9 locales del viernes de inicio. Para el widget pequeño, selecciona el mismo script en el widget de Scriptable. Muestra el calendario, no confirma la concentración del teléfono.
+
+En Atajos crea un atajo que reciba como entrada el texto del disparador. Obtén el nombre de la concentración actual y pasa un diccionario a «Ejecutar script» de Scriptable (OnCall, sin abrir la app). Usa las claves `trigger` para el texto de entrada y `currentFocusMode` para el nombre, vacío si no hay ninguno. Lee la salida como diccionario. Si `action` vale `deactivate_mode`, desactiva Trabajo. Si vale `activate_mode`, usa dos ramas según `mode` para activar Trabajo o No molestar hasta que se desactive. Comprueba que Trabajo permite las llamadas y Slack, y que No molestar silencia Slack.
+
+En cada automatización personal, selecciona ejecución inmediata, añade una acción Texto con el valor indicado y pásala al atajo.
+
+| Automatización | Texto | Efecto |
+|---|---|---|
+| Al conectar el cargador | `charger` | Activa Trabajo de guardia entre las 21 y las 9. Ajusta nightStart en el script. |
+| Al desconectar el cargador | `unplug` | Desactiva Trabajo si OnCall pidió activarlo y sigue seleccionado. Respeta No molestar. |
+| Viernes a las 9 | `handover` | Activa No molestar al terminar la guardia. Desactívalo al levantarte. |
+| Jueves a las 18, opcional | `reminder` | Avisa de la guardia de mañana. |
+| Cada noche a las 23, opcional | `check` | Avisa de batería inferior al 25 % sin carga durante la guardia. No cambia la concentración. |
+
+Para acostarte antes o si ya estás cargando, crea un atajo manual que envíe `bedtime`. Conectar el cargador en el coche también cuenta. Entrar en la franja nocturna con el cable conectado no dispara la automatización. La solicitud de activar Trabajo se recuerda hasta la primera desconexión, con un límite de 24 horas. Si Trabajo ya estaba activo al conectar, no se crea una sesión. El script no puede detectar si lo desactivaste y volviste a activar manualmente durante la carga.
+
+Si falla el calendario se avisa y solo se reutiliza una guardia aún activa consultada hace menos de 24 horas. Nunca se activa No molestar con datos antiguos. Una consulta correcta sin eventos reemplaza la copia anterior.
+
+Para integrar Home Assistant opcionalmente, envía desde Atajos un evento con `status` (active, recovery, off o unknown), `until` y `next` de la salida. Omite resultados con `warning`. Son instantáneas en cada ejecución. Para actualizar a diario usa también `status` como disparador a las 9, sin cambios de concentración. El estado recovery describe el día libre completo, no si sigues durmiendo.
+
+Pendiente para Home Assistant: usar el consumo del enchufe inteligente de la mesilla para distinguir la carga al acostarse de otras cargas, por ejemplo en el coche.

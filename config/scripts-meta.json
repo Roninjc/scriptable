@@ -50,10 +50,10 @@
     "lastUpdated": "2026-11-08T13:46:34.753Z"
   },
   "OnCall": {
-    "version": "1.0.1",
+    "version": "1.1.1",
     "type": "script",
-    "lastUpdated": "2026-12-30T11:24:49.303Z",
-    "hash": "-78f2cd95"
+    "lastUpdated": "2027-01-02T00:44:05.916Z",
+    "hash": "-56a54311"
   },
   "ServersList": {
     "hash": "71de3108",
